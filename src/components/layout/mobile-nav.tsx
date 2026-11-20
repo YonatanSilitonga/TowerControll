@@ -13,9 +13,7 @@ import { filterNav, ADMIN_NAV } from "@/components/layout/sidebar";
 /** Navigasi mobile (hamburger drawer) — sidebar di HP. Hanya muncul < lg. */
 export function MobileNav() {
   const [open, setOpen] = useState(false);
-  const [openDropdowns, setOpenDropdowns] = useState<Record<string, boolean>>({
-    analitik: true,
-  });
+  const [openDropdowns, setOpenDropdowns] = useState<Record<string, boolean>>({});
   const pathname = usePathname();
   const role = useAuthStore((s) => s.user?.role);
   const user = useAuthStore((s) => s.user);
@@ -38,8 +36,6 @@ export function MobileNav() {
   const toggleDropdown = (key: string) => {
     setOpenDropdowns((prev) => ({ ...prev, [key]: !prev[key] }));
   };
-
-  const isKoorGudang = role === "koor_gudang";
 
   return (
     <>
@@ -100,7 +96,7 @@ export function MobileNav() {
 
                 if (hasChildren) {
                   const isAnyChildActive = item.children!.some(
-                    (c) => pathname === c.href || (c.href !== "/analitik" && pathname.startsWith(`${c.href}/`) && !pathname.startsWith("/armada/live-map"))
+                    (c) => pathname === c.href || (pathname.startsWith(`${c.href}/`) && !pathname.startsWith("/armada/live-map"))
                   );
 
                   return (
@@ -161,7 +157,7 @@ export function MobileNav() {
 
                 const active = isAdminRoute
                   ? (item.href === "/admin" ? pathname === "/admin" : pathname === item.href || pathname.startsWith(`${item.href}/`))
-                  : (item.href === "/" || item.href === "/analitik" || item.href === "/armada"
+                  : (item.href === "/" || item.href === "/armada"
                       ? pathname === item.href
                       : pathname === item.href || pathname.startsWith(`${item.href}/`));
 

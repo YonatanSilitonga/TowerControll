@@ -202,7 +202,7 @@ export default function TotalMuatanPage() {
     [ritRows],
   );
 
-  if (role !== "tower_control" && role !== "developer") {
+  if (role !== "tower_control" && role !== "developer" && role !== "direktur") {
     return (
       <div className="space-y-6 pb-16">
         <PageHeader

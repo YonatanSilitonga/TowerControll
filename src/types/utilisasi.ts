@@ -145,3 +145,28 @@ export interface DayCategoryResponse {
   end_date: string;
   items: DayCategoryItem[];
 }
+
+export interface EffectivenessVehicle {
+  id_kendaraan: number;
+  plat_nomor: string;
+  jenis_kendaraan: string;
+  metric: Metric;
+  trips: number;
+  trips_with_data: number;
+  load: number;
+  capacity_max: number;
+  pct: number | null;
+  status: UtilisasiStatus;
+}
+
+export interface EffectivenessSummary {
+  start_date: string;
+  end_date: string;
+  overall_pct: number | null;
+  total_trips: number;
+  trips_with_data: number;
+  total_vehicles: number;
+  vehicles_with_data: number;
+  status_count: Record<UtilisasiStatus, number>;
+  vehicles: EffectivenessVehicle[];
+}

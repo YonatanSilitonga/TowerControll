@@ -3,7 +3,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  BarChart3,
   Briefcase,
   Building2,
   Calendar,
@@ -11,13 +10,14 @@ import {
   Car,
   ChevronDown,
   Gauge,
+  History,
   LayoutDashboard,
   MapPin,
   Package,
+  PackageCheck,
   RadioTower,
   Route,
   Store,
-  TrendingUp,
   Truck,
   Users,
   Warehouse,
@@ -44,7 +44,7 @@ export interface NavItem {
 }
 
 const NAV: NavItem[] = [
-  { label: "Beranda", href: "/", icon: LayoutDashboard, key: "dashboard" },
+  { label: "Dasbor", href: "/", icon: LayoutDashboard, key: "dashboard" },
   { label: "Live Maps", href: "/armada/live-map", icon: MapPin, key: "armada-live-map" },
   { label: "Penjadwalan Driver", href: "/jadwal", icon: Calendar, key: "jadwal" },
   {
@@ -61,23 +61,18 @@ const NAV: NavItem[] = [
       { label: "Jadwal & Riwayat Ritase", href: "/armada/trips", key: "armada-trips" },
     ],
   },
-  {
-    label: "Muatan",
-    href: "",
-    icon: Package,
-    key: "section-muatan",
-    children: [
-      { label: "Total Muatan", href: "/dropper", key: "dropper" },
-      { label: "Riwayat Implan", href: "/riwayat-implan", key: "riwayat-implan" },
-      { label: "Riwayat Pickup", href: "/riwayat-pickup", key: "riwayat-pickup" },
-      { label: "Riwayat Dropper", href: "/riwayat-dropper", key: "riwayat-dropper" },
-      { label: "Kelola Muatan", href: "/implan", key: "implan" },
-    ],
-  },
+  { label: "Driver & Rute", href: "/driver-rute", icon: Route, key: "driver-rute" },
+  { label: "Total Muatan", href: "/dropper", icon: Package, key: "dropper" },
+  { label: "Muatan Implan", href: "/implan-dilayani", icon: Building2, key: "implan-dilayani" },
+  { label: "Muatan Seller", href: "/seller-dilayani", icon: Store, key: "seller-dilayani" },
+  { label: "Muatan Dropper", href: "/dropper-dilayani", icon: PackageCheck, key: "dropper-dilayani" },
+  { label: "Riwayat Implan", href: "/riwayat-implan", icon: History, key: "riwayat-implan" },
+  { label: "Riwayat Pickup", href: "/riwayat-pickup", icon: History, key: "riwayat-pickup" },
+  { label: "Riwayat Dropper", href: "/riwayat-dropper", icon: History, key: "riwayat-dropper" },
+  { label: "Kelola Muatan", href: "/implan", icon: Warehouse, key: "implan" },
   { label: "Foto Manifest Driver", href: "/manifest-foto", icon: Camera, key: "manifest-foto" },
   { label: "Utilisasi Muatan", href: "/utilisasi-muatan", icon: Gauge, key: "utilisasi-muatan" },
-  { label: "Dashboard", href: "/analitik/efektivitas-armada", icon: BarChart3, key: "efektivitas-armada" },
-  { label: "Analitik", href: "/analitik", icon: BarChart3, key: "analitik" },
+  { label: "Efektivitas Armada", href: "/efektivitas-armada", icon: Gauge, key: "efektivitas-armada" },
 ];
 
 export const ADMIN_NAV: NavItem[] = [
@@ -118,12 +113,10 @@ export function Sidebar() {
 
   const isAdmin = role === "admin" || pathname.startsWith("/admin");
   const nav = useMemo(() => isAdmin ? ADMIN_NAV : filterNav(role), [isAdmin, role]);
-  const navLabel = isAdmin ? "Admin" : "Menu Utama";
 
+  
   // State untuk melacak dropdown yang terbuka
-  const [openDropdowns, setOpenDropdowns] = useState<Record<string, boolean>>({
-    analitik: true,
-  });
+  const [openDropdowns, setOpenDropdowns] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     // Auto buka dropdown jika URL aktif ada di dalam submenu
@@ -189,7 +182,7 @@ export function Sidebar() {
 
           if (hasChildren) {
             const isAnyChildActive = item.children!.some(
-              (c) => pathname === c.href || (c.href !== "/analitik" && pathname.startsWith(`${c.href}/`) && !pathname.startsWith("/armada/live-map"))
+              (c) => pathname === c.href || (pathname.startsWith(`${c.href}/`) && !pathname.startsWith("/armada/live-map"))
             );
 
             return (
@@ -248,7 +241,7 @@ export function Sidebar() {
           }
 
           const active =
-            item.href === "/" || item.href === "/admin" || item.href === "/analitik" || item.href === "/armada"
+            item.href === "/" || item.href === "/admin" || item.href === "/armada"
               ? pathname === item.href
               : pathname === item.href || pathname.startsWith(`${item.href}/`);
 

@@ -3,7 +3,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { del, get, put } from "@/lib/api-client";
 import { useAuthStore } from "@/stores/auth-store";
-import type { DayCategory, DayCategoryResponse, UtilisasiResponse } from "@/types/utilisasi";
+import type {
+  DayCategory,
+  DayCategoryResponse,
+  EffectivenessSummary,
+  UtilisasiResponse,
+} from "@/types/utilisasi";
 
 const tokenSelector = (s: { token: string | null }) => s.token;
 
@@ -22,7 +27,23 @@ export function useUtilisasi(start: string, end: string) {
   });
 }
 
-export function useDayCategories(start: string, end: string) {
+export function useDailyEffectiveness(tanggal: string) {
+  const token = useAuthStore(tokenSelector);
+  return useQuery({
+    queryKey: ["utilisasi-summary", tanggal, tanggal],
+    queryFn: () =>
+      get<EffectivenessSummary>("/utilisasi-muatan/summary", {
+        token,
+        query: { start_date: tanggal, end_date: tanggal },
+      }),
+    enabled: !!token && !!tanggal,
+    staleTime: 60_000,
+    refetchInterval: 60_000,
+    refetchOnWindowFocus: false,
+  });
+}
+
+export function useDayCategories(start: string, end: string, enabled = true) {
   const token = useAuthStore(tokenSelector);
   return useQuery({
     queryKey: ["day-categories", start, end],
@@ -31,7 +52,7 @@ export function useDayCategories(start: string, end: string) {
         token,
         query: { start_date: start, end_date: end },
       }),
-    enabled: !!token && !!start && !!end,
+    enabled: enabled && !!token && !!start && !!end,
     staleTime: 30_000,
     refetchOnWindowFocus: false,
   });

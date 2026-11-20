@@ -59,6 +59,28 @@ const LiveMap = dynamic(
   }
 );
 
+const DirectorDashboard = dynamic(
+  () =>
+    import("@/components/dashboard/director-dashboard").then(
+      (m) => m.DirectorDashboard
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex flex-col gap-3">
+        <Skeleton className="h-10 w-56 rounded-lg" />
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5">
+          {Array.from({ length: 5 }).map((_, index) => (
+            <Skeleton key={index} className="h-[150px] rounded-xl" />
+          ))}
+        </div>
+        <Skeleton className="h-[300px] rounded-xl" />
+        <Skeleton className="h-[320px] rounded-xl" />
+      </div>
+    ),
+  }
+);
+
 function fmtShort(sec: number): string {
   if (sec <= 0) return "-";
   const s = Math.round(sec);
@@ -149,7 +171,7 @@ const MAP_FILTERS = [
 ] as const;
 type MapFilter = (typeof MAP_FILTERS)[number]["key"];
 
-export default function DashboardPage() {
+function OperationalDashboard() {
   const summary = useDashboardSummary();
   const analisis = useDashboardAnalisis();
   const map = useTrackingMap();
@@ -2028,6 +2050,16 @@ export default function DashboardPage() {
       </div>
     </div>
   );
+}
+
+export default function DashboardPage() {
+  const role = useAuthStore((s) => s.user?.role);
+
+  if (role === "direktur") {
+    return <DirectorDashboard />;
+  }
+
+  return <OperationalDashboard />;
 }
 
 function DurasiBar({ label, value, pct }: { label: string; value: number; pct: number }) {

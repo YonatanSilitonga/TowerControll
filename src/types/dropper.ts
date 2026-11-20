@@ -24,3 +24,28 @@ export interface DropperInputPayload {
   jenis_ritase: string;
   items: DropperInputItem[];
 }
+
+export interface DropperDilayaniRit {
+  ritase_ke: number;
+  awb: number;
+  hv: number;
+  entries: number;
+}
+
+export interface DropperDilayaniItem {
+  id: number;
+  kode: string;
+  nama: string;
+  awb: number;
+  hv: number;
+  entries: number;
+}
+
+export interface DropperDilayaniPage {
+  tanggal: string;
+  total_awb: number;
+  total_hv: number;
+  total_entries: number;
+  rits: DropperDilayaniRit[];
+  items: DropperDilayaniItem[];
+}

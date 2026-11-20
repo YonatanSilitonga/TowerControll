@@ -14,7 +14,7 @@ import type { DashboardAnalisis, DashboardSummary } from "@/types/dashboard";
  */
 export const FALLBACK_POLL_MS = 5_000;
 
-export function useDashboardSummary() {
+export function useDashboardSummary(refetchInterval: number | false = FALLBACK_POLL_MS) {
   const token = useAuthStore((s) => s.token);
 
   return useQuery({
@@ -24,7 +24,7 @@ export function useDashboardSummary() {
     staleTime: 15_000,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
-    refetchInterval: FALLBACK_POLL_MS,
+    refetchInterval,
   });
 }
 

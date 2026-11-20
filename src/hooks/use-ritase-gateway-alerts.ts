@@ -1,0 +1,279 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { useAdminRitase } from "@/hooks/use-admin-ritase";
+import { useDriver } from "@/hooks/use-armada";
+import { todayWIB } from "@/lib/day-category";
+import { whatsappUrl } from "@/lib/whatsapp";
+import type { AdminRitaseItem, DriverArmada } from "@/types/armada";
+
+const ALERT_WINDOW_MINUTES = 20;
+const LIVE_OVERDUE_LIMIT_MINUTES = 240;
+const CANCELLED_STATUSES = new Set(["batal", "dibatalkan", "cancelled", "canceled"]);
+
+export type GatewayAlertKind = "warning" | "overdue" | "unfinished";
+
+export interface GatewayAlertItem {
+  idRitase: number;
+  kodeRitase: string;
+  ritaseKe: number;
+  namaDriver: string;
+  nopol: string;
+  idKendaraan: number;
+  namaGateway: string;
+  jamSelesai: string;
+  jamTiba: string | null;
+  diffMinutes: number;
+  isOverdue: boolean;
+  kind: GatewayAlertKind;
+  status: string;
+  phone: string;
+  waUrl: string | null;
+}
+
+function parseTimeToMinutes(value?: string | null): number | null {
+  if (!value) return null;
+  const parts = value.split(":");
+  if (parts.length < 2) return null;
+  const hours = Number(parts[0]);
+  const minutes = Number(parts[1]);
+  if (!Number.isFinite(hours) || !Number.isFinite(minutes)) return null;
+  return hours * 60 + minutes;
+}
+
+function getWibMinutesNow(): number {
+  const now = new Date();
+  const wib = new Date(now.getTime() + 7 * 60 * 60 * 1000);
+  return wib.getUTCHours() * 60 + wib.getUTCMinutes();
+}
+
+function calculateLiveDiffMinutes(
+  jamSelesai: string,
+  jamMulai?: string | null,
+  nowMinutes = getWibMinutesNow()
+): number {
+  const deadline = parseTimeToMinutes(jamSelesai);
+  if (deadline === null) return 999;
+
+  const start = parseTimeToMinutes(jamMulai);
+  let deadlineMinutes = deadline;
+
+  if (start !== null && start > deadlineMinutes && nowMinutes >= start) {
+    deadlineMinutes += 24 * 60;
+  }
+
+  return deadlineMinutes - nowMinutes;
+}
+
+function calculateFinishedDiffMinutes(
+  jamSelesai: string,
+  jamTiba: string,
+  jamMulai?: string | null
+): number {
+  const deadline = parseTimeToMinutes(jamSelesai);
+  const actual = parseTimeToMinutes(jamTiba);
+  if (deadline === null || actual === null) return 0;
+
+  const start = parseTimeToMinutes(jamMulai);
+  let deadlineMinutes = deadline;
+  let actualMinutes = actual;
+
+  if (start !== null && start > deadlineMinutes) {
+    deadlineMinutes += 24 * 60;
+    const sameDayActual = actualMinutes;
+    const nextDayActual = actualMinutes + 24 * 60;
+    actualMinutes =
+      Math.abs(nextDayActual - deadlineMinutes) < Math.abs(sameDayActual - deadlineMinutes)
+        ? nextDayActual
+        : sameDayActual;
+  } else if (start === null && deadlineMinutes - actualMinutes > 12 * 60) {
+    actualMinutes += 24 * 60;
+  }
+
+  return deadlineMinutes - actualMinutes;
+}
+
+function getGatewayName(ritase: AdminRitaseItem): string {
+  const gatewayStop =
+    ritase.stops && ritase.stops.length > 0 ? ritase.stops[ritase.stops.length - 1] : null;
+  return gatewayStop?.nama_lokasi || ritase.nama_drop_point || "Gateway";
+}
+
+export function buildGatewayAlertItems({
+  ritases,
+  drivers,
+  selectedDate,
+  today,
+  dismissedIds,
+  includeUnfinished = false,
+  includeFinished = true,
+  nowMinutes,
+}: {
+  ritases?: AdminRitaseItem[];
+  drivers?: DriverArmada[];
+  selectedDate: string;
+  today: string;
+  dismissedIds?: Set<number>;
+  includeUnfinished?: boolean;
+  includeFinished?: boolean;
+  nowMinutes?: number;
+}): GatewayAlertItem[] {
+  if (!ritases || !Array.isArray(ritases)) return [];
+  if (selectedDate > today) return [];
+
+  const isToday = selectedDate === today;
+  const phoneMap = new Map<number, string>();
+  if (drivers && Array.isArray(drivers)) {
+    for (const driver of drivers) {
+      if (driver.id_driver && driver.no_hp) {
+        phoneMap.set(driver.id_driver, driver.no_hp);
+      }
+    }
+  }
+
+  const items: GatewayAlertItem[] = [];
+
+  for (const ritase of ritases) {
+    if (dismissedIds?.has(ritase.id_ritase)) continue;
+
+    const status = (ritase.status || "").toLowerCase();
+    if (CANCELLED_STATUSES.has(status)) continue;
+    if (!includeFinished && status === "selesai") continue;
+
+    const jamSelesai = ritase.jam_selesai?.slice(0, 5);
+    if (!jamSelesai) continue;
+
+    const jamTiba = ritase.jam_tiba?.slice(0, 5) || null;
+    let kind: GatewayAlertKind | null = null;
+    let diffMinutes = 0;
+
+    if (isToday) {
+      if (jamTiba) {
+        diffMinutes = calculateFinishedDiffMinutes(jamSelesai, jamTiba, ritase.jam_mulai);
+        if (diffMinutes <= ALERT_WINDOW_MINUTES) {
+          kind = diffMinutes < 0 ? "overdue" : "warning";
+        }
+      } else {
+        diffMinutes = calculateLiveDiffMinutes(jamSelesai, ritase.jam_mulai, nowMinutes);
+        if (diffMinutes <= ALERT_WINDOW_MINUTES && diffMinutes >= -LIVE_OVERDUE_LIMIT_MINUTES) {
+          kind = diffMinutes < 0 ? "overdue" : "warning";
+        }
+      }
+    } else if (jamTiba) {
+      diffMinutes = calculateFinishedDiffMinutes(jamSelesai, jamTiba, ritase.jam_mulai);
+      if (diffMinutes <= ALERT_WINDOW_MINUTES) {
+        kind = diffMinutes < 0 ? "overdue" : "warning";
+      }
+    } else if (includeUnfinished && status !== "selesai") {
+      kind = "unfinished";
+    }
+
+    if (!kind) continue;
+
+    const phone = phoneMap.get(ritase.id_driver) || "";
+    const waUrl = whatsappUrl(phone);
+
+    items.push({
+      idRitase: ritase.id_ritase,
+      kodeRitase: ritase.kode_ritase || `RIT-${ritase.id_ritase}`,
+      ritaseKe: ritase.ritase_ke || 1,
+      namaDriver: ritase.nama_driver || "Driver",
+      nopol: ritase.nopol || "-",
+      idKendaraan: ritase.id_kendaraan,
+      namaGateway: getGatewayName(ritase),
+      jamSelesai,
+      jamTiba,
+      diffMinutes,
+      isOverdue: kind === "overdue",
+      kind,
+      status: ritase.status || "",
+      phone,
+      waUrl,
+    });
+  }
+
+  const kindRank: Record<GatewayAlertKind, number> = {
+    overdue: 0,
+    warning: 1,
+    unfinished: 2,
+  };
+
+  items.sort((a, b) => {
+    const rankDiff = kindRank[a.kind] - kindRank[b.kind];
+    if (rankDiff !== 0) return rankDiff;
+    return a.diffMinutes - b.diffMinutes;
+  });
+
+  return items;
+}
+
+export function useRitaseGatewayAlerts({
+  tanggal,
+  dismissedIds,
+  includeUnfinished = false,
+  includeFinished = true,
+}: {
+  tanggal?: string;
+  dismissedIds?: Set<number>;
+  includeUnfinished?: boolean;
+  includeFinished?: boolean;
+} = {}) {
+  const today = useMemo(() => todayWIB(), []);
+  const selectedDate = tanggal || today;
+  const isToday = selectedDate === today;
+
+  const {
+    data: ritases,
+    isLoading,
+    isError,
+    error,
+    refetch,
+  } = useAdminRitase(selectedDate);
+  const { data: drivers } = useDriver();
+
+  const [ticker, setTicker] = useState(0);
+
+  useEffect(() => {
+    if (!isToday) return;
+    const interval = setInterval(() => {
+      setTicker((prev) => prev + 1);
+    }, 15_000);
+    return () => clearInterval(interval);
+  }, [isToday]);
+
+  const items = useMemo(
+    () =>
+      buildGatewayAlertItems({
+        ritases,
+        drivers,
+        selectedDate,
+        today,
+        dismissedIds,
+        includeUnfinished,
+        includeFinished,
+      }),
+    [
+      ritases,
+      drivers,
+      selectedDate,
+      today,
+      dismissedIds,
+      includeUnfinished,
+      includeFinished,
+      ticker,
+    ]
+  );
+
+  return {
+    items,
+    isLoading,
+    isError,
+    error,
+    refetch,
+    isToday,
+    isHistorical: selectedDate < today,
+    selectedDate,
+    today,
+    hasCritical: items.some((item) => item.isOverdue),
+  };
+}

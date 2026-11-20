@@ -1,0 +1,37 @@
+
+> tower-controll-frontend@0.1.0 dev
+> next dev
+
+▲ Next.js 16.3.1 (Turbopack)
+- Local:         http://localhost:3000
+- Network:       http://10.193.200.182:3000
+- Environments: .env.local
+✓ Ready in 4.0s
+✓ Running next.config.mjs took 25ms
+
+ GET /riwayat-pickup 200 in 874ms (next.js: 508ms, application-code: 367ms)
+ GET /riwayat-pickup 200 in 2.1s (next.js: 531ms, application-code: 1596ms)
+ GET /riwayat-pickup 200 in 46ms (next.js: 10ms, application-code: 36ms)
+✓ Compiled in 301ms
+ GET /riwayat-pickup 200 in 36ms (next.js: 7ms, application-code: 29ms)
+ GET /riwayat-pickup 200 in 39ms (next.js: 9ms, application-code: 30ms)
+✓ Compiled in 52ms
+ GET /riwayat-pickup 200 in 42ms (next.js: 15ms, application-code: 27ms)
+ GET /login 200 in 96ms (next.js: 30ms, application-code: 67ms)
+✓ Compiled in 155ms
+ GET /login 200 in 57ms (next.js: 9ms, application-code: 49ms)
+ GET / 200 in 137ms (next.js: 39ms, application-code: 98ms)
+ GET / 200 in 53ms (next.js: 8ms, application-code: 44ms)
+ GET / 200 in 61ms (next.js: 9ms, application-code: 52ms)
+ GET / 200 in 58ms (next.js: 10ms, application-code: 49ms)
+ GET / 200 in 51ms (next.js: 9ms, application-code: 43ms)
+ GET / 200 in 55ms (next.js: 9ms, application-code: 47ms)
+✓ Compiled in 153ms
+ GET /riwayat-pickup 200 in 44ms (next.js: 11ms, application-code: 33ms)
+ GET / 200 in 60ms (next.js: 17ms, application-code: 43ms)
+ GET / 200 in 53ms (next.js: 9ms, application-code: 43ms)
+ GET / 200 in 54ms (next.js: 11ms, application-code: 44ms)
+ GET /login 200 in 55ms (next.js: 8ms, application-code: 47ms)
+ GET /login 200 in 52ms (next.js: 8ms, application-code: 44ms)
+ GET /login 200 in 34ms (next.js: 10ms, application-code: 23ms)
+ GET / 200 in 42ms (next.js: 10ms, application-code: 32ms)
