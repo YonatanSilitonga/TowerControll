@@ -9,6 +9,7 @@ import {
   Camera,
   Car,
   ChevronDown,
+  FileSpreadsheet,
   Gauge,
   History,
   LayoutDashboard,
@@ -72,6 +73,7 @@ const NAV: NavItem[] = [
   { label: "Kelola Muatan", href: "/implan", icon: Warehouse, key: "implan" },
   { label: "Foto Manifest Driver", href: "/manifest-foto", icon: Camera, key: "manifest-foto" },
   { label: "Utilisasi Muatan", href: "/utilisasi-muatan", icon: Gauge, key: "utilisasi-muatan" },
+  { label: "Export Excel", href: "/export-excel", icon: FileSpreadsheet, key: "export-excel" },
   { label: "Efektivitas Armada", href: "/efektivitas-armada", icon: Gauge, key: "efektivitas-armada" },
 ];
 
