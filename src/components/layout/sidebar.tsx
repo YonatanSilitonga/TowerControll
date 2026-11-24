@@ -27,6 +27,7 @@ import { cn } from "@/lib/utils";
 import { ROLE_MENU, ROLE_LABEL } from "@/lib/constants";
 import { useAuthStore } from "@/stores/auth-store";
 import { useSidebarStore } from "@/stores/sidebar-store";
+import { UserAvatar } from "@/components/ui/user-avatar";
 
 export interface NavChild {
   label: string;
@@ -60,6 +61,19 @@ const NAV: NavItem[] = [
       { label: "Implan", href: "/armada/implants", key: "armada-implants" },
       { label: "Seller", href: "/armada/sellers", key: "armada-sellers" },
       { label: "Jadwal & Riwayat Ritase", href: "/armada/trips", key: "armada-trips" },
+    ],
+  },
+  {
+    label: "Muatan",
+    href: "",
+    icon: Package,
+    key: "section-muatan",
+    children: [
+      { label: "Total Muatan", href: "/dropper", key: "dropper" },
+      { label: "Riwayat Implan", href: "/riwayat-implan", key: "riwayat-implan" },
+      { label: "Riwayat Pickup", href: "/riwayat-pickup", key: "riwayat-pickup" },
+      { label: "Riwayat Dropper", href: "/riwayat-dropper", key: "riwayat-dropper" },
+      { label: "Kelola Muatan", href: "/implan", key: "implan" },
     ],
   },
   { label: "Driver & Rute", href: "/driver-rute", icon: Route, key: "driver-rute" },
@@ -96,7 +110,7 @@ export const ADMIN_NAV: NavItem[] = [
 /** Item menu sesuai role — dipakai sidebar desktop & drawer mobile. */
 export function filterNav(role?: string) {
   const allowed = role ? ROLE_MENU[role as keyof typeof ROLE_MENU] ?? [] : [];
-  return NAV.reduce<NavItem[]>((items, item) => {
+  const items = NAV.reduce<NavItem[]>((items, item) => {
     if (!allowed.includes(item.key)) return items;
     if (!item.children) {
       items.push(item);
@@ -106,6 +120,16 @@ export function filterNav(role?: string) {
     if (children.length > 0) items.push({ ...item, children });
     return items;
   }, []);
+
+  const childKeys = new Set<string>();
+  items.forEach((item) => {
+    item.children?.forEach((child) => childKeys.add(child.key));
+  });
+
+  return items.filter((item) => {
+    if (item.children && item.children.length > 0) return true;
+    return !childKeys.has(item.key);
+  });
 }
 
 export function Sidebar() {
@@ -271,9 +295,7 @@ export function Sidebar() {
 
       {/* User */}
       <div className="flex items-center gap-3 border-t border-white/10 p-4">
-        <div className="flex h-9 w-9 items-center justify-center rounded-full bg-amber-400 text-sm font-bold text-[#0c1e3a]">
-          {user?.name?.charAt(0) ?? "A"}
-        </div>
+        <UserAvatar name={user?.name} size={36} />
         <div className="min-w-0 leading-tight">
           <p className="truncate text-sm font-medium text-white">
             {user?.name ?? "Admin Operator"}

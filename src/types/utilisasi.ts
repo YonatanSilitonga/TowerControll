@@ -86,6 +86,16 @@ export interface CapacityInfo {
   awb_max?: number;
 }
 
+export interface UtilisasiVehicleCapacity {
+  id_kendaraan: number;
+  plat_nomor: string;
+  jenis_kendaraan: string;
+  metric: Metric;
+  capacity_min: number;
+  capacity_max: number;
+  status_kendaraan: string;
+}
+
 export interface CalibrationInfo {
   jenis: string;
   metric: Metric;

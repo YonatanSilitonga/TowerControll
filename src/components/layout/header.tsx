@@ -20,6 +20,7 @@ import { useSidebarStore } from "@/stores/sidebar-store";
 import { changePasswordRequest } from "@/lib/auth";
 import { MobileNav } from "@/components/layout/mobile-nav";
 import { HeaderRitaseTimer } from "@/components/layout/header-ritase-timer";
+import { UserAvatar } from "@/components/ui/user-avatar";
 
 export function Header() {
   const router = useRouter();
@@ -115,9 +116,7 @@ export function Header() {
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button aria-label="Buka menu akun" className="flex items-center gap-2 rounded-full outline-none focus-visible:outline focus-visible:outline-blue-600">
-              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#0c1e3a] text-sm font-bold text-amber-400">
-                {user?.name?.charAt(0) ?? "A"}
-              </div>
+              <UserAvatar name={user?.name} size={32} />
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-56">

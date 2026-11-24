@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { CalendarRange, Download, Gauge, RefreshCw, Settings2 } from "lucide-react";
+import { CalendarRange, Download, Gauge, RefreshCw, Settings2, Truck } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { AlertBanner } from "@/components/ui/alert-banner";
 import { Button } from "@/components/ui/button";
@@ -19,6 +19,7 @@ import { DayCategoryEditor } from "@/components/utilisasi/day-category-editor";
 import { DrilldownModal } from "@/components/utilisasi/drilldown-modal";
 import { MonthlyMatrix } from "@/components/utilisasi/monthly-matrix";
 import { TripTable } from "@/components/utilisasi/trip-table";
+import { VehicleCapacityModal } from "@/components/utilisasi/vehicle-capacity-modal";
 import { VehicleDailyModal } from "@/components/utilisasi/vehicle-daily-modal";
 import { WeeklyMatrix } from "@/components/utilisasi/weekly-matrix";
 import {
@@ -39,6 +40,7 @@ interface UtilisasiReportProps {
   description: string;
   crumbs: { label: string; href?: string }[];
   canManageCategories?: boolean;
+  canManageVehicleCapacity?: boolean;
   exportName?: string;
 }
 
@@ -47,6 +49,7 @@ export function UtilisasiReport({
   description,
   crumbs,
   canManageCategories = false,
+  canManageVehicleCapacity = false,
   exportName = "utilisasi-muatan",
 }: UtilisasiReportProps) {
   // Tanggal dihitung setelah mount supaya tidak ada mismatch hidrasi pada
@@ -58,6 +61,7 @@ export function UtilisasiReport({
   const [drill, setDrill] = useState<DrillTarget | null>(null);
   const [vehicleDrill, setVehicleDrill] = useState<VehicleTarget | null>(null);
   const [showEditor, setShowEditor] = useState(false);
+  const [showCapacityModal, setShowCapacityModal] = useState(false);
 
   const { data, isLoading, isFetching, isError, error, refetch } = useUtilisasi(start, end);
   const categoriesQuery = useDayCategories(start, end, canManageCategories);
@@ -155,6 +159,17 @@ export function UtilisasiReport({
               <RefreshCw className={cn("h-4 w-4", isFetching && "animate-spin")} />
               <span className="hidden sm:inline">Muat ulang</span>
             </Button>
+            {canManageVehicleCapacity && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setShowCapacityModal(true)}
+                title="Muatan per Truk"
+              >
+                <Truck className="h-4 w-4" />
+                <span className="hidden sm:inline">Muatan per Truk</span>
+              </Button>
+            )}
             <Button variant="outline" size="sm" onClick={handleExport} disabled={!data || tripCount === 0}>
               <Download className="h-4 w-4" />
               <span className="hidden sm:inline">Ekspor CSV</span>
@@ -328,11 +343,16 @@ export function UtilisasiReport({
         groups={data?.daily ?? []}
         onClose={() => setVehicleDrill(null)}
       />
+      <VehicleCapacityModal
+        open={showCapacityModal}
+        onClose={() => setShowCapacityModal(false)}
+      />
       <DrilldownModal target={drill} trips={data?.trips ?? []} onClose={() => setDrill(null)} />
 
       <p className="flex items-center gap-1.5 text-[10px] text-slate-400">
         <Gauge className="h-3 w-3" />
-        Persentase = total muatan ÷ (kapasitas maks × jumlah ritase berdata) × 100.
+        Persentase = total muatan ÷ (kapasitas maks × jumlah ritase berdata) × 100. Status Optimal
+        jika persentase berada di antara min/max dan 100%.
       </p>
     </div>
   );

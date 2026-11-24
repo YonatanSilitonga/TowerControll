@@ -239,7 +239,7 @@ export default function DriverRutePage() {
   const isLoading = ritaseQuery.isLoading || pickupQuery.isLoading;
   const isFetching = ritaseQuery.isFetching || pickupQuery.isFetching;
 
-  if (role !== "direktur" && role !== "tower_control" && role !== "developer") {
+  if (role !== "direktur" && role !== "developer") {
     return (
       <div className="space-y-4 pb-16">
         <PageHeader

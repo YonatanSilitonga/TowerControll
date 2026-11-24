@@ -28,14 +28,5 @@ export function CoverageBanner({ coverage }: { coverage: UtilisasiCoverage }) {
     );
   }
 
-  return (
-    <AlertBanner
-      type="warning"
-      message={`Coverage data muatan masih rendah — koli ${formatNumber(
-        coverage.trips_with_koli
-      )}/${formatNumber(coverage.total_trips)} ritase (${koliPct}%), AWB ${formatNumber(
-        coverage.trips_with_awb
-      )}/${formatNumber(coverage.total_trips)} (${awbPct}%). Sel tanpa data ditampilkan "–", bukan 0%.`}
-    />
-  );
+  return null;
 }

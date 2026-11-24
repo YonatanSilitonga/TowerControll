@@ -2,7 +2,7 @@ import type { Metric } from "@/types/utilisasi";
 
 /** Acuan kapasitas per tipe kendaraan.
  *  Max = batas atas (dipakai sebagai penyebut %).
- *  Min = ambang bawah (Under bila % < 50% × min/max). */
+ *  Min = batas bawah status Optimal (Under bila % < min/max). */
 export interface CapacityRule {
   metric: Metric;
   minKoli: number;
@@ -29,8 +29,8 @@ export function capacityRuleFor(jenis?: string | null): CapacityRule | null {
   return VEHICLE_CAPACITY_RULES[jenis.toUpperCase()] ?? null;
 }
 
-/** Ambang Under: 50% dari rasio min/max. */
+/** Ambang Under: persentase min/max. */
 export function underThreshold(min: number, max: number): number {
   if (max <= 0) return 0;
-  return (50 * min) / max;
+  return (min / max) * 100;
 }

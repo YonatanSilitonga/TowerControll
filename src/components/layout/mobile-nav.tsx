@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { ROLE_LABEL } from "@/lib/constants";
 import { useAuthStore } from "@/stores/auth-store";
 import { filterNav, ADMIN_NAV } from "@/components/layout/sidebar";
+import { UserAvatar } from "@/components/ui/user-avatar";
 
 /** Navigasi mobile (hamburger drawer) — sidebar di HP. Hanya muncul < lg. */
 export function MobileNav() {
@@ -185,9 +186,7 @@ export function MobileNav() {
             </nav>
 
             <div className="flex items-center gap-3 border-t border-white/10 p-4">
-              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-amber-400 text-sm font-bold text-[#0c1e3a]">
-                {user?.name?.charAt(0) ?? "A"}
-              </div>
+              <UserAvatar name={user?.name} size={36} />
               <div className="min-w-0 leading-tight">
                 <p className="truncate text-sm font-medium text-white">
                   {user?.name ?? "Admin Operator"}

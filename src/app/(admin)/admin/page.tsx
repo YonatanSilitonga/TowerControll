@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   adminDriver,
@@ -37,10 +37,11 @@ export default function AdminDashboardPage() {
   const [counts, setCounts] = useState({
     drivers: 0,
     activeDrivers: 0,
-    pickupDrivers: 0,
+    activePickupDrivers: 0,
     vehicles: 0,
     activeVehicles: 0,
     maintVehicles: 0,
+    nonaktifVehicles: 0,
     sellers: 0,
     activeSellers: 0,
     implants: 0,
@@ -111,18 +112,20 @@ export default function AdminDashboardPage() {
         }
       });
 
-      const pickupDriversCount = d.filter((item) => {
+      const activePickupDriversCount = d.filter((item) => {
         const j = (item.jabatan || "").toLowerCase();
-        return j.includes("pickup");
+        return j.includes("pickup") && item.status_driver === "aktif";
       }).length;
+      const nonaktifVehiclesCount = v.filter((item) => item.status_kendaraan === "nonaktif").length;
 
       setCounts({
         drivers: d.length,
         activeDrivers: d.filter((item) => item.status_driver === "aktif").length,
-        pickupDrivers: pickupDriversCount,
+        activePickupDrivers: activePickupDriversCount,
         vehicles: v.length,
         activeVehicles: v.filter((item) => item.status_kendaraan === "aktif").length,
         maintVehicles: v.filter((item) => item.status_kendaraan === "maintenance").length,
+        nonaktifVehicles: nonaktifVehiclesCount,
         sellers: s.length,
         activeSellers: s.filter((item) => item.status === "aktif").length,
         implants: imp.length,
@@ -162,60 +165,67 @@ export default function AdminDashboardPage() {
     timeZone: "Asia/Jakarta",
   }).format(now);
 
-  // 6 Kartu Utama (Sesuai dengan Menu Sidebar Master Data)
+  const inactiveDrivers = Math.max(0, counts.drivers - counts.activeDrivers);
+  const inactiveSellers = Math.max(0, counts.sellers - counts.activeSellers);
+  const inactiveImplants = Math.max(0, counts.implants - counts.activeImplants);
+  const inactiveKapten = Math.max(0, counts.kapten - counts.activeKapten);
+  const inactiveDropPoints = Math.max(0, counts.dropPoints - counts.activeDropPoints);
+  const inactiveGudang = Math.max(0, counts.gudang - counts.activeGudang);
+
+  // Kartu Utama (Sesuai dengan Menu Sidebar Master Data)
   const kpiCards = [
     {
       label: "DRIVER",
-      value: counts.drivers,
-      sub: `${counts.activeDrivers} aktif ${counts.pickupDrivers > 0 ? `(${counts.pickupDrivers} pickup)` : ""}`,
+      value: counts.activeDrivers,
+      sub: `${inactiveDrivers} nonaktif${counts.activePickupDrivers > 0 ? ` · ${counts.activePickupDrivers} pickup` : ""}`,
       icon: Users,
       href: "/admin/drivers",
       color: "from-blue-500/10 to-indigo-500/5",
     },
     {
       label: "KENDARAAN",
-      value: counts.vehicles,
-      sub: `${counts.activeVehicles} siap · ${counts.maintVehicles} maint`,
+      value: counts.activeVehicles,
+      sub: `${counts.maintVehicles} maintenance · ${counts.nonaktifVehicles} nonaktif`,
       icon: Car,
       href: "/admin/vehicles",
       color: "from-slate-500/10 to-slate-500/5",
     },
     {
       label: "SELLER",
-      value: counts.sellers,
-      sub: `${counts.activeSellers} aktif reguler`,
+      value: counts.activeSellers,
+      sub: `${inactiveSellers} nonaktif`,
       icon: Store,
       href: "/admin/sellers",
       color: "from-emerald-500/10 to-teal-500/5",
     },
     {
       label: "IMPLANT",
-      value: counts.implants,
-      sub: `${counts.activeImplants} lokasi aktif`,
+      value: counts.activeImplants,
+      sub: `${inactiveImplants} nonaktif`,
       icon: Building2,
       href: "/admin/implants",
       color: "from-amber-500/10 to-orange-500/5",
     },
     {
       label: "KAPTEN",
-      value: counts.kapten,
-      sub: `${counts.activeKapten} aktif bertugas`,
+      value: counts.activeKapten,
+      sub: `${inactiveKapten} nonaktif`,
       icon: UserCheck,
       href: "/admin/kapten",
       color: "from-violet-500/10 to-purple-500/5",
     },
     {
       label: "GATEWAY",
-      value: counts.dropPoints,
-      sub: `${counts.activeDropPoints} aktif hub`,
+      value: counts.activeDropPoints,
+      sub: `${inactiveDropPoints} nonaktif`,
       icon: Navigation,
       href: "/admin/drop-points",
       color: "from-cyan-500/10 to-sky-500/5",
     },
     {
       label: "GUDANG",
-      value: counts.gudang,
-      sub: `${counts.activeGudang} aktif`,
+      value: counts.activeGudang,
+      sub: `${inactiveGudang} nonaktif`,
       icon: Warehouse,
       href: "/admin/gudang",
       color: "from-indigo-500/10 to-blue-500/5",
@@ -226,64 +236,57 @@ export default function AdminDashboardPage() {
   const masterDataList = [
     {
       title: "Driver",
-      total: counts.drivers,
       active: counts.activeDrivers,
-      inactive: counts.drivers - counts.activeDrivers,
-      inactiveLabel: "nonaktif",
+      inactiveText: `${inactiveDrivers} nonaktif`,
+      inactiveTone: "bg-slate-400",
       href: "/admin/drivers",
       icon: Users,
     },
     {
       title: "Kendaraan",
-      total: counts.vehicles,
       active: counts.activeVehicles,
-      inactive: counts.maintVehicles,
-      inactiveLabel: "maintenance",
+      inactiveText: `${counts.maintVehicles} maintenance · ${counts.nonaktifVehicles} nonaktif`,
+      inactiveTone: "bg-amber-500",
       href: "/admin/vehicles",
       icon: Car,
     },
     {
       title: "Seller",
-      total: counts.sellers,
       active: counts.activeSellers,
-      inactive: counts.sellers - counts.activeSellers,
-      inactiveLabel: "nonaktif",
+      inactiveText: `${inactiveSellers} nonaktif`,
+      inactiveTone: "bg-slate-400",
       href: "/admin/sellers",
       icon: Store,
     },
     {
       title: "Implant",
-      total: counts.implants,
       active: counts.activeImplants,
-      inactive: counts.implants - counts.activeImplants,
-      inactiveLabel: "nonaktif",
+      inactiveText: `${inactiveImplants} nonaktif`,
+      inactiveTone: "bg-slate-400",
       href: "/admin/implants",
       icon: Building2,
     },
     {
       title: "Kapten",
-      total: counts.kapten,
       active: counts.activeKapten,
-      inactive: counts.kapten - counts.activeKapten,
-      inactiveLabel: "nonaktif",
+      inactiveText: `${inactiveKapten} nonaktif`,
+      inactiveTone: "bg-slate-400",
       href: "/admin/kapten",
       icon: UserCheck,
     },
     {
       title: "Gateway",
-      total: counts.dropPoints,
       active: counts.activeDropPoints,
-      inactive: counts.dropPoints - counts.activeDropPoints,
-      inactiveLabel: "nonaktif",
+      inactiveText: `${inactiveDropPoints} nonaktif`,
+      inactiveTone: "bg-slate-400",
       href: "/admin/drop-points",
       icon: Navigation,
     },
     {
       title: "Gudang",
-      total: counts.gudang,
       active: counts.activeGudang,
-      inactive: counts.gudang - counts.activeGudang,
-      inactiveLabel: "nonaktif",
+      inactiveText: `${inactiveGudang} nonaktif`,
+      inactiveTone: "bg-slate-400",
       href: "/admin/gudang",
       icon: Warehouse,
     },
@@ -352,35 +355,6 @@ export default function AdminDashboardPage() {
         </div>
       )}
 
-      {/* ─── 6 KPI CARDS (SINKRON DENGAN MENU MASTER DATA ADMIN) ─── */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-7 gap-3.5">
-        {kpiCards.map((c) => (
-          <Link
-            key={c.href}
-            href={c.href}
-            className="group relative flex flex-col justify-between overflow-hidden rounded-xl border border-slate-200 bg-white p-4 transition-all hover:border-slate-300 hover:shadow-xs dark:border-slate-800 dark:bg-slate-900"
-          >
-            <div>
-              <div className="flex items-center justify-between">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                  {c.label}
-                </p>
-                <div className="rounded-md bg-slate-50 p-1 text-slate-400 group-hover:text-slate-700 group-hover:bg-slate-100 transition-colors dark:bg-slate-800 dark:group-hover:text-slate-200">
-                  <c.icon className="h-3.5 w-3.5" />
-                </div>
-              </div>
-              <p className="mt-2.5 text-2xl font-bold tabular-nums tracking-tight text-slate-900 dark:text-white">
-                {loading ? "—" : c.value.toLocaleString("id-ID")}
-              </p>
-            </div>
-            <div className="mt-2 flex items-center justify-between pt-1">
-              <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate">{c.sub}</p>
-              <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-slate-300 opacity-0 transition-opacity group-hover:opacity-100 dark:text-slate-600" />
-            </div>
-          </Link>
-        ))}
-      </div>
-
       {/* ─── MASTER DATA OVERVIEW ─── */}
       <Card className="rounded-xl border-slate-200 shadow-2xs dark:border-slate-800 dark:bg-slate-900">
         <CardHeader className="pb-3 border-b border-slate-100 dark:border-slate-800">
@@ -411,16 +385,18 @@ export default function AdminDashboardPage() {
 
                 <div className="mt-2 flex items-baseline gap-1.5">
                   <span className="text-xl font-bold tabular-nums text-slate-900 dark:text-white">
-                    {loading ? "—" : item.total}
+                    {loading ? "—" : item.active.toLocaleString("id-ID")}
                   </span>
-                  <span className="text-[10.5px] text-slate-500 dark:text-slate-400">
-                    ({item.inactive} {item.inactiveLabel})
-                  </span>
+                  {!loading && (
+                    <span className="text-[10.5px] font-semibold text-emerald-600 dark:text-emerald-400">
+                      aktif
+                    </span>
+                  )}
                 </div>
 
-                <div className="mt-2 flex items-center gap-1.5 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                  <span>{loading ? "—" : item.active} aktif</span>
+                <div className="mt-2 flex min-w-0 items-center gap-1.5 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                  <span className={cn("h-1.5 w-1.5 shrink-0 rounded-full", item.inactiveTone)} />
+                  <span className="truncate">{loading ? "—" : item.inactiveText}</span>
                 </div>
               </Link>
             ))}

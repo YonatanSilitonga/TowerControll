@@ -8,6 +8,7 @@ import type {
   DayCategoryResponse,
   EffectivenessSummary,
   UtilisasiResponse,
+  UtilisasiVehicleCapacity,
 } from "@/types/utilisasi";
 
 const tokenSelector = (s: { token: string | null }) => s.token;
@@ -55,6 +56,37 @@ export function useDayCategories(start: string, end: string, enabled = true) {
     enabled: enabled && !!token && !!start && !!end,
     staleTime: 30_000,
     refetchOnWindowFocus: false,
+  });
+}
+
+export function useUtilisasiVehicles(enabled = true) {
+  const token = useAuthStore(tokenSelector);
+  return useQuery({
+    queryKey: ["utilisasi-vehicles"],
+    queryFn: () =>
+      get<UtilisasiVehicleCapacity[]>("/utilisasi-muatan/vehicles", { token }),
+    enabled: enabled && !!token,
+    staleTime: 30_000,
+    refetchOnWindowFocus: false,
+  });
+}
+
+export interface UpdateVehicleCapacityPayload {
+  id: number;
+  min: number;
+  max: number;
+}
+
+export function useUpdateVehicleCapacity() {
+  const token = useAuthStore(tokenSelector);
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, min, max }: UpdateVehicleCapacityPayload) =>
+      put<UtilisasiVehicleCapacity>(`/utilisasi-muatan/vehicles/${id}/capacity`, { min, max }, { token }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["utilisasi-vehicles"] });
+      queryClient.invalidateQueries({ queryKey: ["utilisasi-muatan"] });
+    },
   });
 }
 

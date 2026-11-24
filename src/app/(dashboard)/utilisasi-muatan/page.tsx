@@ -26,6 +26,7 @@ export default function UtilisasiMuatanPage() {
       description="Rata-rata keterisian muatan per kendaraan — harian, mingguan per kategori hari, dan bulanan."
       crumbs={[{ label: "Utilisasi Muatan" }]}
       canManageCategories
+      canManageVehicleCapacity
     />
   );
 }

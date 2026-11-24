@@ -8,7 +8,7 @@ import { useAuthStore } from "@/stores/auth-store";
 export default function DropperDilayaniPage() {
   const role = useAuthStore((s) => s.user?.role);
 
-  if (role !== "direktur" && role !== "tower_control" && role !== "developer") {
+  if (role !== "direktur" && role !== "developer") {
     return (
       <div className="space-y-4 pb-16">
         <PageHeader
