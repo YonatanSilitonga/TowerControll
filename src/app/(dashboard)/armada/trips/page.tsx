@@ -4,13 +4,13 @@ import { WhatsAppContact } from "@/components/armada/whatsapp-contact";
 import { useMemo, useState, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Search, RotateCcw, Calendar, CalendarRange, Clock, X, User, MapPin } from "lucide-react";
+import { Search, RotateCcw, Calendar, Clock, X, User, MapPin } from "lucide-react";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { DataTable } from "@/components/ui/data-table";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card, CardContent } from "@/components/ui/card";
 import { useRitase, useDriver } from "@/hooks/use-armada";
-import { cn, formatDateDMY, formatNumber } from "@/lib/utils";
+import { cn, formatDateDMY } from "@/lib/utils";
 import { isRitaseExpired } from "@/lib/constants";
 import type { Ritase } from "@/types/armada";
 
@@ -30,9 +30,8 @@ export default function RitasePage() {
   };
 
   const todayStr = getWIBDate(new Date());
-  const [dateMode, setDateMode] = useState<"all" | "today" | "yesterday" | "this_week" | "this_month" | "last_30d" | "custom">("all");
-  const [customStart, setCustomStart] = useState<string>(todayStr);
-  const [customEnd, setCustomEnd] = useState<string>(todayStr);
+  const [dateMode, setDateMode] = useState<"today" | "all" | "custom">("today");
+  const [customDate, setCustomDate] = useState<string>(todayStr);
 
   const activeDateRange = useMemo<{
     mode: string;
@@ -40,8 +39,6 @@ export default function RitasePage() {
     endDate?: string;
     label: string;
   }>(() => {
-    const now = new Date();
-
     if (dateMode === "all") {
       return { mode: "all", label: "Semua Waktu" };
     }
@@ -55,73 +52,13 @@ export default function RitasePage() {
       };
     }
 
-    if (dateMode === "yesterday") {
-      const yest = new Date(now);
-      yest.setDate(yest.getDate() - 1);
-      const yestStr = getWIBDate(yest);
-      return {
-        mode: "yesterday",
-        startDate: yestStr,
-        endDate: yestStr,
-        label: `Kemarin (${yestStr})`,
-      };
-    }
-
-    if (dateMode === "this_week") {
-      const currentDay = now.getDay();
-      const diffToMonday = (currentDay === 0 ? -6 : 1) - currentDay;
-      const monday = new Date(now);
-      monday.setDate(now.getDate() + diffToMonday);
-
-      const sunday = new Date(monday);
-      sunday.setDate(monday.getDate() + 6);
-
-      const monStr = getWIBDate(monday);
-      const sunStr = getWIBDate(sunday);
-      return {
-        mode: "this_week",
-        startDate: monStr,
-        endDate: sunStr,
-        label: `Minggu Ini (${monStr} s/d ${sunStr})`,
-      };
-    }
-
-    if (dateMode === "this_month") {
-      const y = now.getFullYear();
-      const m = now.getMonth();
-      const firstDay = new Date(y, m, 1);
-      const startStr = getWIBDate(firstDay);
-      return {
-        mode: "this_month",
-        startDate: startStr,
-        endDate: todayStr,
-        label: `Bulan Ini (${startStr} s/d ${todayStr})`,
-      };
-    }
-
-    if (dateMode === "last_30d") {
-      const d30 = new Date(now);
-      d30.setDate(d30.getDate() - 29);
-      const d30Str = getWIBDate(d30);
-      return {
-        mode: "last_30d",
-        startDate: d30Str,
-        endDate: todayStr,
-        label: `30 Hari (${d30Str} s/d ${todayStr})`,
-      };
-    }
-
-    if (dateMode === "custom") {
-      return {
-        mode: "custom",
-        startDate: customStart,
-        endDate: customEnd,
-        label: `${customStart} s/d ${customEnd}`,
-      };
-    }
-
-    return { mode: "all", label: "Semua Waktu" };
-  }, [dateMode, customStart, customEnd, todayStr]);
+    return {
+      mode: "custom",
+      startDate: customDate,
+      endDate: customDate,
+      label: `Tanggal (${customDate})`,
+    };
+  }, [dateMode, customDate, todayStr]);
 
   // ── Search & Filter State ──
   const [searchQuery, setSearchQuery] = useState("");
@@ -183,7 +120,7 @@ export default function RitasePage() {
 
   const hasFilter =
     searchQuery ||
-    dateMode !== "all" ||
+    dateMode !== "today" ||
     statusFilter !== "all" ||
     jenisFilter !== "all" ||
     driverFilter !== "all" ||
@@ -191,7 +128,8 @@ export default function RitasePage() {
 
   const resetFilters = () => {
     setSearchQuery("");
-    setDateMode("all");
+    setDateMode("today");
+    setCustomDate(todayStr);
     setStatusFilter("all");
     setJenisFilter("all");
     setDriverFilter("all");
@@ -218,20 +156,6 @@ export default function RitasePage() {
                 Periode:
               </span>
 
-              {/* Semua */}
-              <button
-                type="button"
-                onClick={() => setDateMode("all")}
-                className={cn(
-                  "px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-all",
-                  dateMode === "all"
-                    ? "bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 shadow-sm"
-                    : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"
-                )}
-              >
-                Semua
-              </button>
-
               {/* Hari Ini */}
               <button
                 type="button"
@@ -246,63 +170,21 @@ export default function RitasePage() {
                 Hari Ini
               </button>
 
-              {/* Kemarin */}
+              {/* Semua */}
               <button
                 type="button"
-                onClick={() => setDateMode("yesterday")}
+                onClick={() => setDateMode("all")}
                 className={cn(
                   "px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-all",
-                  dateMode === "yesterday"
+                  dateMode === "all"
                     ? "bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 shadow-sm"
                     : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"
                 )}
               >
-                Kemarin
+                Semua
               </button>
 
-              {/* Minggu Ini */}
-              <button
-                type="button"
-                onClick={() => setDateMode("this_week")}
-                className={cn(
-                  "px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-all",
-                  dateMode === "this_week"
-                    ? "bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 shadow-sm"
-                    : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"
-                )}
-              >
-                Minggu Ini
-              </button>
-
-              {/* Bulan Ini */}
-              <button
-                type="button"
-                onClick={() => setDateMode("this_month")}
-                className={cn(
-                  "px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-all",
-                  dateMode === "this_month"
-                    ? "bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 shadow-sm"
-                    : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"
-                )}
-              >
-                Bulan Ini
-              </button>
-
-              {/* 30 Hari */}
-              <button
-                type="button"
-                onClick={() => setDateMode("last_30d")}
-                className={cn(
-                  "px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-all",
-                  dateMode === "last_30d"
-                    ? "bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 shadow-sm"
-                    : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"
-                )}
-              >
-                30 Hari
-              </button>
-
-              {/* Pilih Rentang */}
+              {/* Pilih Tanggal */}
               <button
                 type="button"
                 onClick={() => setDateMode(dateMode === "custom" ? "today" : "custom")}
@@ -312,10 +194,10 @@ export default function RitasePage() {
                     ? "bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 shadow-sm"
                     : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"
                 )}
-                title="Atur rentang tanggal spesifik"
+                title="Pilih tanggal spesifik"
               >
-                <CalendarRange className="h-3.5 w-3.5 text-slate-500" />
-                <span>Pilih Rentang</span>
+                <Calendar className="h-3.5 w-3.5 text-slate-500" />
+                <span>Pilih Tanggal</span>
               </button>
             </div>
 
@@ -336,45 +218,29 @@ export default function RitasePage() {
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-0.5">
                 <div className="flex flex-wrap items-center gap-3">
                   <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
-                    Rentang Kustom:
+                    Tanggal:
                   </span>
-                  <div className="flex items-center gap-2">
-                    <div className="flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/60 px-3 py-1.5 text-xs">
-                      <span className="text-[11px] font-medium text-slate-400">Dari:</span>
-                      <input
-                        type="date"
-                        value={customStart}
-                        onChange={(e) => {
-                          setCustomStart(e.target.value);
-                          setDateMode("custom");
-                        }}
-                        className="bg-transparent font-medium text-slate-700 dark:text-slate-200 focus:outline-none text-xs"
-                      />
-                    </div>
-                    <span className="text-xs text-slate-400 font-medium">s/d</span>
-                    <div className="flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/60 px-3 py-1.5 text-xs">
-                      <span className="text-[11px] font-medium text-slate-400">Sampai:</span>
-                      <input
-                        type="date"
-                        value={customEnd}
-                        onChange={(e) => {
-                          setCustomEnd(e.target.value);
-                          setDateMode("custom");
-                        }}
-                        className="bg-transparent font-medium text-slate-700 dark:text-slate-200 focus:outline-none text-xs"
-                      />
-                    </div>
+                  <div className="flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/60 px-3 py-1.5 text-xs">
+                    <Calendar className="h-3.5 w-3.5 text-slate-400" />
+                    <input
+                      type="date"
+                      value={customDate}
+                      onChange={(e) => {
+                        setCustomDate(e.target.value);
+                        setDateMode("custom");
+                      }}
+                      className="bg-transparent font-medium text-slate-700 dark:text-slate-200 focus:outline-none text-xs"
+                    />
                   </div>
                   <button
                     type="button"
                     onClick={() => {
-                      setCustomStart(todayStr);
-                      setCustomEnd(todayStr);
+                      setCustomDate(todayStr);
                       setDateMode("today");
                     }}
                     className="text-xs text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 underline font-medium"
                   >
-                    Reset Rentang
+                    Reset ke Hari Ini
                   </button>
                 </div>
               </div>
@@ -528,6 +394,7 @@ export default function RitasePage() {
         rows={rows}
         rowKey={(r) => String(r.id_ritase)}
         showRowIndex
+        rowIndexHeader="No."
         emptyText="Belum ada jadwal"
         onRowClick={(r) => router.push(`/armada/trips/${r.id_ritase}`)}
         rowClassName={(r) => {
@@ -583,27 +450,6 @@ export default function RitasePage() {
             render: (r) => r.ritase_ke ?? "-",
           },
           {
-            header: "AWB",
-            className: "text-center tabular-nums text-xs text-slate-700 dark:text-slate-300",
-            sortKey: "total_awb",
-            sortable: true,
-            render: (r) => formatNumber(r.total_awb ?? 0),
-          },
-          {
-            header: "Koli",
-            className: "text-center tabular-nums text-xs text-slate-700 dark:text-slate-300",
-            sortKey: "total_koli",
-            sortable: true,
-            render: (r) => formatNumber(r.total_koli ?? 0),
-          },
-          {
-            header: "Ecer",
-            className: "text-center tabular-nums text-xs text-slate-700 dark:text-slate-300",
-            sortKey: "total_eceran",
-            sortable: true,
-            render: (r) => formatNumber(r.total_eceran ?? 0),
-          },
-          {
             header: "Tujuan / Drop Point",
             className: "text-xs text-slate-700 dark:text-slate-300",
             render: (r) => (
@@ -615,16 +461,16 @@ export default function RitasePage() {
           {
             header: "Mulai",
             className: "tabular-nums text-xs text-slate-600 dark:text-slate-400",
-            sortKey: "jam_mulai",
+            sortKey: "jam_berangkat",
             sortable: true,
-            render: (r) => r.jam_mulai?.slice(0, 5) || "-",
+            render: (r) => r.jam_berangkat?.slice(0, 5) || "-",
           },
           {
             header: "Selesai",
             className: "tabular-nums text-xs text-slate-600 dark:text-slate-400",
-            sortKey: "jam_selesai",
+            sortKey: "jam_tiba",
             sortable: true,
-            render: (r) => r.jam_selesai?.slice(0, 5) || "-",
+            render: (r) => r.jam_tiba?.slice(0, 5) || "-",
           },
           {
             header: "Status",

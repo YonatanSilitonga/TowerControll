@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import {
   ArrowDown,
   ArrowUp,
+  Calendar,
   Clock,
   Layers,
   Plus,
@@ -43,6 +44,17 @@ function formatJam(value?: string | null) {
   return value.substring(0, 5);
 }
 
+function getWIBDate(offsetDays: number) {
+  const d = new Date();
+  d.setDate(d.getDate() + offsetDays);
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Jakarta",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(d);
+}
+
 export function GenerateRitaseModal({
   open,
   onClose,
@@ -54,21 +66,24 @@ export function GenerateRitaseModal({
   activeVehicles,
   onSuccess,
 }: GenerateRitaseModalProps) {
+  const [dateOverride, setDateOverride] = useState<string | null>(null);
+  const generateDate = dateOverride ?? selectedDate;
+  const minGenerateDate = getWIBDate(0);
+  const maxGenerateDate = getWIBDate(7);
+
   const {
     data: previewData,
     isFetching: isFetchingPreview,
-    refetch: fetchPreview,
-  } = usePreviewDailyRitase();
+  } = usePreviewDailyRitase(generateDate, open);
 
   const generateMutation = useGenerateDailyRitase();
   const [editableRoutes, setEditableRoutes] = useState<PreviewRoute[]>([]);
   const previewSnapshotRef = useRef<string>("");
 
+  // Reset pilihan tanggal saat modal ditutup agar kembali mengikuti selectedDate.
   useEffect(() => {
-    if (open) {
-      fetchPreview();
-    }
-  }, [open, fetchPreview]);
+    if (!open) setDateOverride(null);
+  }, [open]);
 
   const getDriverJenis = (idDriver: number) => {
     // 1. Cek dari mapping konfigurasi dinamis driver_ritase_jenis
@@ -150,6 +165,22 @@ export function GenerateRitaseModal({
     return JSON.stringify(editableRoutes) !== previewSnapshotRef.current;
   };
 
+  const handleDateChange = async (e: ChangeEvent<HTMLInputElement>) => {
+    const nextDate = e.target.value;
+    if (!nextDate || nextDate === generateDate) return;
+
+    if (generateIsDirty()) {
+      const confirmed = await swal.confirm(
+        "Ganti Tanggal Generate?",
+        "Perubahan rute, driver, atau jadwal yang belum di-generate akan hilang. Lanjutkan?",
+        "Ya, ganti",
+      );
+      if (!confirmed) return;
+    }
+
+    setDateOverride(nextDate);
+  };
+
   const closeGenerateModal = () => {
     if (previewSnapshotRef.current) {
       setEditableRoutes(JSON.parse(previewSnapshotRef.current));
@@ -176,7 +207,7 @@ export function GenerateRitaseModal({
 
   const handleGenerate = () => {
     const payload = {
-      tanggal: selectedDate,
+      tanggal: generateDate,
       routes: editableRoutes.map((r: PreviewRoute) => ({
         id_driver: Number(r.id_driver),
         id_kendaraan: Number(r.id_kendaraan),
@@ -454,11 +485,11 @@ export function GenerateRitaseModal({
               <p className="text-[10px] sm:text-xs text-blue-200/80 mt-0.5 hidden sm:block">
                 Anda dapat mengubah rute, driver, kendaraan, menambah/menghapus
                 ritase atau perhentian sebelum disave untuk tanggal{" "}
-                <span className="font-bold text-white">{selectedDate}</span>.
+                <span className="font-bold text-white">{generateDate}</span>.
               </p>
               <p className="text-[10px] text-blue-200/80 mt-0.5 sm:hidden">
                 Tanggal:{" "}
-                <span className="font-bold text-white">{selectedDate}</span>
+                <span className="font-bold text-white">{generateDate}</span>
               </p>
             </div>
           </div>
@@ -472,6 +503,35 @@ export function GenerateRitaseModal({
         </div>
 
         <div className="flex-1 overflow-y-auto p-3 sm:p-6 bg-slate-50 dark:bg-slate-950/80">
+          <div className="mb-4 flex flex-col gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm dark:border-slate-700 dark:bg-[#0f2847] sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-2">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#0c1e3a]/5 text-[#0c1e3a] dark:bg-blue-950/60 dark:text-blue-300">
+                <Calendar className="h-4 w-4" />
+              </div>
+              <div>
+                <label
+                  htmlFor="generate-date"
+                  className="block text-[10px] font-bold uppercase tracking-wider text-slate-400"
+                >
+                  Tanggal Generate
+                </label>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Rute dengan jam mulai &lt; 07:00 otomatis masuk ke tanggal
+                  berikutnya.
+                </p>
+              </div>
+            </div>
+            <input
+              id="generate-date"
+              type="date"
+              value={generateDate}
+              min={minGenerateDate}
+              max={maxGenerateDate}
+              onChange={handleDateChange}
+              disabled={generateMutation.isPending}
+              className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-800 outline-none transition-colors focus:border-[#0c1e3a] dark:border-slate-600 dark:bg-slate-800 dark:text-white dark:[color-scheme:dark] sm:w-auto"
+            />
+          </div>
           {isFetchingPreview ? (
             <div className="flex flex-col items-center justify-center py-20">
               <RefreshCw className="h-10 w-10 animate-spin text-[#0c1e3a] dark:text-blue-400" />
@@ -539,15 +599,15 @@ export function GenerateRitaseModal({
                         {route.tanggal_label && (
                           <div
                             className={`mb-2 inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
-                              route.tanggal_label === "Hari Ini"
+                              route.tanggal === previewData?.base_tanggal
                                 ? "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300"
-                                : "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300"
+                                : route.tanggal === previewData?.next_tanggal
+                                  ? "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300"
+                                  : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
                             }`}
                           >
                             <span className="h-1.5 w-1.5 rounded-full bg-current" />
-                            {route.tanggal_label === "Hari Ini"
-                              ? "Hari Ini"
-                              : "Besok"}
+                            {route.tanggal_label}
                             {route.tanggal && (
                               <span className="opacity-60 ml-0.5">
                                 ({route.tanggal})
@@ -822,18 +882,25 @@ export function GenerateRitaseModal({
               {editableRoutes.length}
             </span>{" "}
             ritase
-            {previewData?.total_hari_ini !== undefined &&
-            previewData?.total_besok !== undefined ? (
+            {previewData?.total_base !== undefined &&
+            previewData?.total_next !== undefined ? (
               <>
                 :{" "}
                 <span className="text-blue-600 dark:text-blue-400">
-                  {previewData.total_hari_ini}
+                  {previewData.total_base}
                 </span>{" "}
-                hari ini,{" "}
+                pada{" "}
+                <span className="font-semibold">
+                  {previewData.base_tanggal ?? generateDate}
+                </span>
+                ,{" "}
                 <span className="text-amber-600 dark:text-amber-400">
-                  {previewData.total_besok}
+                  {previewData.total_next}
                 </span>{" "}
-                besok
+                pada{" "}
+                <span className="font-semibold">
+                  {previewData.next_tanggal ?? "-"}
+                </span>
               </>
             ) : (
               <> siap disave &amp; dikirim ke HP driver</>

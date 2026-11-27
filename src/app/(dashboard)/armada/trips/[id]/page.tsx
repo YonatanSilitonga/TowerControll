@@ -78,17 +78,11 @@ export default function RitaseDetailPage({ params }: { params?: { id?: string } 
     );
   }
 
-  const muatan = [
-    { label: "AWB", value: data.total_awb ?? 0, accent: false },
-    { label: "Koli", value: data.total_koli ?? 0, accent: false },
-    { label: "High Value", value: data.total_high_value ?? 0, accent: true },
-    { label: "Eceran", value: data.total_eceran ?? 0, accent: false },
-  ];
-
   const sum = summarizeEvents(data.events ?? []);
   const stops = data.stops ?? [];
   const countStop = (t: string) => stops.filter((s) => s.jenis_stop === t).length;
   const nSeller = countStop("seller");
+  const nImplant = countStop("implant");
   const nDrop = stops.filter((s) => s.jenis_stop === "drop_point" || s.jenis_stop === "gateway").length;
   const nGudang = countStop("gudang");
 
@@ -156,7 +150,7 @@ export default function RitaseDetailPage({ params }: { params?: { id?: string } 
         </div>
       </div>
 
-      {/* === 2-column grid: Desktop (kiri=perjalanan, kanan=muatan+jadwal) / Mobile (stacking) === */}
+      {/* === 2-column grid: Desktop (kiri=perjalanan, kanan=waktu perjalanan) / Mobile (stacking) === */}
       <div className="grid items-stretch gap-3 lg:grid-cols-[minmax(0,1fr)_320px]">
 
         {/* KIRI — Mobile order-2 (bawah), Desktop order-1 (kiri) */}
@@ -175,6 +169,9 @@ export default function RitaseDetailPage({ params }: { params?: { id?: string } 
                   </span>
                   <span className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-slate-600">
                     <i className="h-2 w-2 rounded-full bg-emerald-500" /> {nSeller} Seller
+                  </span>
+                  <span className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-slate-600">
+                    <i className="h-2 w-2 rounded-full bg-violet-500" /> {nImplant} Implant
                   </span>
                   <span className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-slate-600">
                     <i className="h-2 w-2 rounded-full bg-orange-500" /> {nDrop} Gateway
@@ -210,68 +207,22 @@ export default function RitaseDetailPage({ params }: { params?: { id?: string } 
 
         {/* KANAN — Mobile order-1 (atas), Desktop order-2 (kanan) */}
         <div className="order-1 flex flex-col gap-3 lg:order-2">
-          {/* Muatan */}
+          {/* Waktu Perjalanan */}
           <Card className="flex flex-col flex-1">
             <CardHeader className="border-b px-4 py-3">
               <CardTitle className="flex items-center gap-1.5 text-sm font-semibold">
-                Muatan
-                <InfoTip text="Muatan jadwal" />
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="flex-1 p-4">
-              <div className="grid h-full grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-2">
-                {muatan.map((m) => (
-                  <div
-                    key={m.label}
-                    className={cn(
-                      "flex flex-col justify-center rounded-lg border px-4 py-4",
-                      m.accent ? "border-amber-200 bg-amber-50/60" : "border-slate-100 bg-slate-50/50"
-                    )}
-                  >
-                    <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">{m.label}</p>
-                    <p className={cn("mt-1 text-2xl font-bold tabular-nums", m.accent ? "text-amber-700" : "text-slate-800")}>
-                      {formatNumber(m.value)}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Jadwal */}
-          <Card className="flex flex-col flex-1">
-            <CardHeader className="border-b px-4 py-3">
-              <CardTitle className="flex items-center gap-1.5 text-sm font-semibold">
-                Jadwal
-                <InfoTip text="Jadwal vs realisasi" />
+                Waktu Perjalanan
+                <InfoTip text="Jam berangkat & tiba aktual" />
               </CardTitle>
             </CardHeader>
             <CardContent className="flex-1 space-y-4 p-4">
               <div className="rounded-lg border border-slate-100 bg-slate-50 px-5 py-4">
                 <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Berangkat</p>
-                <div className="mt-2 flex flex-wrap items-center gap-2 text-base">
-                  <span className="text-slate-400">Jadwal</span>
-                  <span className="font-bold text-slate-700">{data.jam_mulai ?? "-"}</span>
-                  <span className="text-slate-300">→</span>
-                  {realisasiBerangkat ? (
-                    <span className={cn("font-bold", data.jam_mulai && realisasiBerangkat <= data.jam_mulai ? "text-emerald-600" : "text-rose-600")}>
-                      {realisasiBerangkat}
-                    </span>
-                  ) : <span className="text-slate-400">-</span>}
-                </div>
+                <p className="mt-1 text-xl font-bold tabular-nums text-slate-800">{realisasiBerangkat ?? "-"}</p>
               </div>
               <div className="rounded-lg border border-slate-100 bg-slate-50 px-5 py-4">
                 <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Tiba</p>
-                <div className="mt-2 flex flex-wrap items-center gap-2 text-base">
-                  <span className="text-slate-400">Jadwal</span>
-                  <span className="font-bold text-slate-700">{data.jam_selesai ?? "-"}</span>
-                  <span className="text-slate-300">→</span>
-                  {realisasiTiba ? (
-                    <span className={cn("font-bold", data.jam_selesai && realisasiTiba <= data.jam_selesai ? "text-emerald-600" : "text-rose-600")}>
-                      {realisasiTiba}
-                    </span>
-                  ) : <span className="text-slate-400">-</span>}
-                </div>
+                <p className="mt-1 text-xl font-bold tabular-nums text-slate-800">{realisasiTiba ?? "-"}</p>
               </div>
             </CardContent>
           </Card>

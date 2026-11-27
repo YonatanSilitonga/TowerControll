@@ -17,7 +17,7 @@ interface CreateRitaseModalProps {
   open: boolean;
   onClose: () => void;
   selectedDate: string;
-  todayStr: string;
+  minDateStr: string;
   masterOptions?: MasterOptions;
   implantOptions: ImplantItem[];
   defaultImplantPoint?: ImplantItem;
@@ -36,7 +36,7 @@ export function CreateRitaseModal({
   open,
   onClose,
   selectedDate,
-  todayStr,
+  minDateStr,
   masterOptions,
   implantOptions,
   defaultImplantPoint,
@@ -74,7 +74,7 @@ export function CreateRitaseModal({
     const defaultDp = masterOptions?.drop_points[0];
 
     return {
-      tanggal: selectedDate >= todayStr ? selectedDate : todayStr,
+      tanggal: selectedDate,
       id_driver: defaultDriver?.id_driver ?? 1,
       id_kendaraan: defaultVehicle?.id_kendaraan ?? 1,
       id_drop_point: defaultDp?.id_drop_point ?? 1,
@@ -235,10 +235,10 @@ export function CreateRitaseModal({
   const handleSaveCreate = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (newRitase.tanggal < todayStr) {
+    if (newRitase.tanggal < minDateStr) {
       swal.error(
         "Error",
-        "Tidak bisa membuat jadwal untuk tanggal yang sudah berlalu.",
+        "Tidak bisa membuat jadwal sebelum Kemarin.",
       );
       return;
     }
@@ -370,7 +370,7 @@ export function CreateRitaseModal({
               </label>
               <input
                 type="date"
-                min={todayStr}
+                min={minDateStr}
                 value={newRitase.tanggal}
                 onChange={(e) =>
                   setNewRitase({ ...newRitase, tanggal: e.target.value })

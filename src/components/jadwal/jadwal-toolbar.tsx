@@ -15,7 +15,7 @@ interface JadwalToolbarProps {
   ritaseOptions: string[];
   outgoingCount: number;
   incomingCount: number;
-  isDatePast: boolean;
+  isManualDisabled: boolean;
   onOpenCreateModal: () => void;
 }
 
@@ -29,7 +29,7 @@ export function JadwalToolbar({
   ritaseOptions,
   outgoingCount,
   incomingCount,
-  isDatePast,
+  isManualDisabled,
   onOpenCreateModal,
 }: JadwalToolbarProps) {
   const dateInputRef = useRef<HTMLInputElement>(null);
@@ -127,6 +127,7 @@ export function JadwalToolbar({
               <input
                 ref={dateInputRef}
                 type="date"
+                min={yesterdayStr}
                 value={selectedDate}
                 onChange={(e) => {
                   if (e.target.value) {
@@ -240,7 +241,7 @@ export function JadwalToolbar({
           <div className="flex items-center shrink-0 self-start sm:self-center">
             <button
               type="button"
-              disabled={isDatePast}
+              disabled={isManualDisabled}
               onClick={onOpenCreateModal}
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-[#FEA103] text-white hover:bg-[#E09102] shadow-sm transition-all disabled:opacity-40 disabled:cursor-not-allowed"
             >

@@ -7,6 +7,7 @@ import { stopTypeLabel, getFullPhotoUrl } from "@/lib/constants";
 import type { RitaseStop } from "@/types/armada";
 
 function stopTitle(stop: RitaseStop): string {
+  if (stop.jenis_stop === "implant" && stop.nama_implant) return stop.nama_implant;
   if (stop.nama_gudang) return `${stop.nama_gudang}${stop.tipe_gudang ? ` (${stop.tipe_gudang})` : ""}`;
   if (stop.nama_seller) return stop.nama_seller;
   if (stop.nama_drop_point) return stop.nama_drop_point;
@@ -18,6 +19,8 @@ function stopTone(stop: RitaseStop): string {
   switch (stop.jenis_stop) {
     case "seller":
       return "border-amber-300 bg-amber-50 text-amber-800";
+    case "implant":
+      return "border-violet-300 bg-violet-50 text-violet-800";
     case "drop_point":
     case "gateway":
       return "border-emerald-300 bg-emerald-50 text-emerald-800";

@@ -156,19 +156,18 @@ export function statusLabel(status: string | undefined | null): string {
  * Cek apakah ritase sudah expired berdasarkan tanggal + jam (WIB).
  *
  * Aturan:
- *  - Kalau tanggal < hari ini (WIB) → sudah expired, apapun jamnya
- *  - Kalau tanggal = hari ini (WIB) & jam_selesai sudah lewat → expired
- *  - Kalau tanggal > hari ini → belum expired
- *  - Kalau tanggal null/undefined → fallback ke cek jam saja (backward compat)
- *  - Cross-midnight: kalau jam_mulai > jam_selesai (contoh 16:00→02:00),
- *    jangan expired di tanggal yang sama walaupun jam_selesai sudah lewat
+ *  - Tanggal akhir efektif = tanggal ritase, atau +1 hari untuk ritase
+ *    lintas tengah malam (jam_mulai > jam_selesai, mis. 20:00→03:00)
+ *  - Tanggal akhir < hari ini → expired
+ *  - Tanggal akhir > hari ini → belum expired
+ *  - Tanggal akhir = hari ini → expired jika jam_selesai sudah lewat
+ *  - Tanpa tanggal → fallback cek jam saja; lintas tengah malam belum expired
  */
 export function isRitaseExpired(
   jamSelesai?: string | null,
   tanggal?: string | null,
   jamMulai?: string | null,
 ): boolean {
-  // Tanggal WIB hari ini dalam format YYYY-MM-DD
   const todayWIB = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Jakarta",
     year: "numeric",
@@ -176,41 +175,41 @@ export function isRitaseExpired(
     day: "2-digit",
   }).format(new Date());
 
-  // Kalau ada tanggal ritase, cek dulu apakah tanggal sudah lewat
-  if (tanggal) {
-    // Ambil hanya YYYY-MM-DD dari tanggal (bisa format ISO lengkap)
-    const ritaseDateStr = tanggal.slice(0, 10);
-    if (ritaseDateStr < todayWIB) return true;  // tanggal kemarin atau lebih lama
-    if (ritaseDateStr > todayWIB) return false; // tanggal besok atau lebih jauh
-    // ritaseDateStr === todayWIB → lanjut cek jam
+  const toMinutes = (jam?: string | null): number | null => {
+    if (!jam) return null;
+    const parts = jam.split(":");
+    if (parts.length < 2) return null;
+    const jamValue = parseInt(parts[0], 10);
+    const menitValue = parseInt(parts[1], 10);
+    if (Number.isNaN(jamValue) || Number.isNaN(menitValue)) return null;
+    return jamValue * 60 + menitValue;
+  };
+
+  const selesaiMin = toMinutes(jamSelesai);
+  if (selesaiMin === null) return false;
+
+  const mulaiMin = toMinutes(jamMulai);
+  const lintasMalam = mulaiMin !== null && mulaiMin > selesaiMin;
+
+  let endDateStr = tanggal ? tanggal.slice(0, 10) : null;
+  if (endDateStr && lintasMalam) {
+    const [year, month, day] = endDateStr.split("-").map(Number);
+    if (!Number.isNaN(year) && !Number.isNaN(month) && !Number.isNaN(day)) {
+      const nextDay = new Date(Date.UTC(year, month - 1, day + 1));
+      endDateStr = nextDay.toISOString().slice(0, 10);
+    }
   }
 
-  // Cek jam selesai (WIB)
-  if (!jamSelesai) return false;
-  const parts = jamSelesai.split(":");
-  if (parts.length < 2) return false;
-
-  const selesaiJam = parseInt(parts[0], 10);
-  const selesaiMenit = parseInt(parts[1], 10);
-
-  // Cross-midnight detection: kalau jam_mulai > jam_selesai (contoh: 16:00→02:00),
-  // ritase dimulai hari sebelum dan berakhir dini hari → jangan expired di tanggal yang sama.
-  if (jamMulai) {
-    const mulaiParts = jamMulai.split(":");
-    if (mulaiParts.length >= 2) {
-      const mulaiJam = parseInt(mulaiParts[0], 10);
-      const mulaiMenit = parseInt(mulaiParts[1], 10);
-      const mulaiMin = mulaiJam * 60 + mulaiMenit;
-      const selesaiMin = selesaiJam * 60 + selesaiMenit;
-      // Cross-midnight: mulai > selesai → belum expired di tanggal yang sama
-      if (mulaiMin > selesaiMin) return false;
-    }
+  if (endDateStr) {
+    if (endDateStr < todayWIB) return true;
+    if (endDateStr > todayWIB) return false;
+  } else if (lintasMalam) {
+    return false;
   }
 
   const now = new Date();
   const wibNow = new Date(now.getTime() + 7 * 60 * 60 * 1000);
   const nowMin = wibNow.getUTCHours() * 60 + wibNow.getUTCMinutes();
-  const selesaiMin = selesaiJam * 60 + selesaiMenit;
 
   return nowMin > selesaiMin;
 }

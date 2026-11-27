@@ -13,13 +13,10 @@ import {
   ChevronLeft,
   ChevronRight,
   ClipboardList,
-  Clock,
   Gem,
   Loader2,
   MapPin,
-  PackageCheck,
   Phone,
-  PlayCircle,
   Route as RouteIcon,
   Search,
   Store,
@@ -36,9 +33,9 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useDashboardAnalisis, useDashboardSummary } from "@/hooks/use-dashboard";
+import { useDashboardSummary } from "@/hooks/use-dashboard";
 import { useTrackingHistory, useTrackingMap, useAllDriverPickupHistory } from "@/hooks/use-tracking";
-import { useKendaraan, useDriver, useRitase, useRitaseDetail } from "@/hooks/use-armada";
+import { useDriver, useRitase } from "@/hooks/use-armada";
 import { get, post } from "@/lib/api-client";
 import { useAuthStore } from "@/stores/auth-store";
 import { summarizeEvents } from "@/components/armada/driver-summary";
@@ -48,7 +45,6 @@ import { WhatsAppContact } from "@/components/armada/whatsapp-contact";
 import { VehicleItem } from "@/components/armada/vehicle-item";
 import { InfoTip } from "@/components/ui/info-tip";
 import { cn, formatNumber, hasActiveSession } from "@/lib/utils";
-import { statusLabel } from "@/lib/constants";
 import type { TrackingCheckpoint, TrackingVehicle, RitaseDetail, DriverPickupLog } from "@/types/armada";
 
 const LiveMap = dynamic(
@@ -89,19 +85,6 @@ function fmtShort(sec: number): string {
   const r = s % 60;
   if (m < 60) return r === 0 ? `${m}m` : `${m}m ${r}s`;
   return `${Math.floor(m / 60)}j ${m % 60}m`;
-}
-
-function fmtFull(sec: number): string {
-  if (sec <= 0) return "-";
-  const s = Math.round(sec);
-  if (s < 60) return `${s}s`;
-  const m = Math.floor(s / 60);
-  const r = s % 60;
-  if (m < 60) return r === 0 ? `${m}m` : `${m}m ${r}s`;
-  const h = Math.floor(m / 60);
-  const rm = m % 60;
-  if (rm === 0) return `${h}j`;
-  return `${h}j ${rm}m`;
 }
 
 function minutesAgo(iso?: string | null): string {
@@ -173,7 +156,6 @@ type MapFilter = (typeof MAP_FILTERS)[number]["key"];
 
 function OperationalDashboard() {
   const summary = useDashboardSummary();
-  const analisis = useDashboardAnalisis();
   const map = useTrackingMap();
   const { data: drivers } = useDriver();
   const { data: ritase } = useRitase();
@@ -210,18 +192,12 @@ function OperationalDashboard() {
   }, []);
 
   // Detail armada tabs
-  const [detailTab, setDetailTab] = useState<"jadwal" | "muatan" | "riwayat">("jadwal");
+  const [detailTab, setDetailTab] = useState<"jadwal" | "riwayat">("jadwal");
 
   const token = useAuthStore((s) => s.token);
 
-  // Kendaraan + driver lookup maps
-  const { data: kendaraanList } = useKendaraan();
+  // Driver lookup map
   const { data: driverList } = useDriver();
-  const kendaraanMap = useMemo(() => {
-    const m = new Map<number, NonNullable<typeof kendaraanList>[number]>();
-    for (const k of kendaraanList ?? []) m.set(k.id_kendaraan, k);
-    return m;
-  }, [kendaraanList]);
   const driverMap = useMemo(() => {
     const m = new Map<string, NonNullable<typeof driverList>[number]>();
     for (const d of driverList ?? []) {
@@ -425,33 +401,13 @@ function OperationalDashboard() {
   const resolvingHistory = historyTripQueries.some((query) => query.isFetching);
   const historyMetadataError = historyTripQueries.some((query) => query.isError);
   const selectedRitaseId = [...driverHistory].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))[0]?.id_ritase;
-  const { data: ritaseDetail } = useRitaseDetail(selectedRitaseId);
-  // ── histById + aktivitas terakhir (MUST be before early return) ──
+  // ── histById (MUST be before early return) ──
   const histById = useMemo(
     () => new Map<number, TrackingCheckpoint[]>(
       vehicles.map((v, i) => [v.id_kendaraan, histories[i]?.data ?? []])
     ),
     [vehicles, histories]
   );
-  const recentActivities = useMemo(() => {
-    const evts: Array<{ plat: string; driver: string; status: string; time: string }> = [];
-    for (const [id, evs] of histById) {
-      if (evs.length === 0) continue;
-      const last = evs[evs.length - 1];
-      const v = vehicles.find((vv) => vv.id_kendaraan === id);
-      if (v) {
-        evts.push({
-          plat: v.plat_nomor,
-          driver: v.nama_driver ?? "",
-          status: last.status,
-          time: last.created_at,
-        });
-      }
-    }
-    return evts
-      .sort((a, b) => new Date(b.time).getTime() - new Date(a.time).getTime())
-      .slice(0, 6);
-  }, [histById, vehicles]);
 
   // Filter peta: truk → hanya kendaraan; gudang → hanya gudang + drop point; semua → semua.
   const mapVehicles = useMemo(() => {
@@ -507,26 +463,6 @@ function OperationalDashboard() {
     });
   }, [isSelectedPickup, rawSelectedPickupLogs, selectedVehicle?.nama_driver, resolvedPickupUserId]);
 
-  const pickupDayAwb = (selectedPickupLogs ?? []).reduce((acc: number, curr: DriverPickupLog) => acc + (curr.jumlah_barang || 0), 0);
-  const pickupDayKoli = (selectedPickupLogs ?? []).reduce((acc: number, curr: DriverPickupLog) => acc + (curr.koli || 0), 0);
-  const pickupDayEcer = (selectedPickupLogs ?? []).reduce((acc: number, curr: DriverPickupLog) => acc + (curr.ecer || 0), 0);
-  const pickupDayHv = (selectedPickupLogs ?? []).reduce((acc: number, curr: DriverPickupLog) => acc + (curr.high_value || 0), 0);
-  // Untuk hari ini backend sudah menggabungkan pickup log + konfirmasi kapten.
-  // Tanggal lampau tetap memakai log pickup historis.
-  const isTodaySelected = selectedDate === todayLocal();
-  const displayAwb = isTodaySelected
-    ? Math.max(pickupDayAwb, selectedVehicle?.total_awb ?? 0)
-    : pickupDayAwb;
-  const displayKoli = isTodaySelected
-    ? Math.max(pickupDayKoli, selectedVehicle?.total_koli ?? 0)
-    : pickupDayKoli;
-  const displayEcer = isTodaySelected
-    ? Math.max(pickupDayEcer, selectedVehicle?.total_eceran ?? 0)
-    : pickupDayEcer;
-  const displayHv = isTodaySelected
-    ? Math.max(pickupDayHv, selectedVehicle?.total_high_value ?? 0)
-    : pickupDayHv;
-
   // Loading skeleton untuk koor_gudang (fokus map saja)
   if (isKoorGudang && map.isLoading) {
     return (
@@ -552,64 +488,32 @@ function OperationalDashboard() {
   }
 
   const d = summary.data;
-  const bottlenecks = analisis.data?.bottleneck ?? [];
-  const alerts = analisis.data?.alerts ?? [];
   const sellers = map.data?.sellers ?? [];
-  
 
   // Kalau ada query gagal (backend down/401 dll) → tampilkan banner, jangan senyap.
   const dashError =
-    summary.error?.message ?? analisis.error?.message ?? map.error?.message ?? null;
+    summary.error?.message ?? map.error?.message ?? null;
 
-  const allHist = histories.map((h) => h.data ?? []);
-  const avgOf = (cat: "loading" | "perjalanan" | "tiba" | "selesai") => {
-    const vals = allHist.map((evs) => summarizeEvents(evs)[cat]).filter((v) => v > 0);
-    if (vals.length === 0) return 0;
-    return vals.reduce((a, b) => a + b, 0) / vals.length;
-  };
-  const avgLoading = avgOf("loading");
-  const avgPerjalanan = avgOf("perjalanan");
-  const totalAvg = avgLoading + avgPerjalanan;
-  const pct = (v: number) => (totalAvg > 0 ? Math.round((v / totalAvg) * 100) : 0);
   // Jadwal ritase hari ini: outgoing/incoming split
   const todayStr = new Date().toISOString().slice(0, 10);
   const ritaseToday = (ritase ?? []).filter((r) => r.tanggal === todayStr);
   const outgoingToday = ritaseToday.filter((r) => r.jenis_ritase === "outgoing").length;
   const incomingToday = ritaseToday.filter((r) => r.jenis_ritase === "incoming").length;
 
-  const summaryCards = [
+  const summaryCards: Array<{
+    label: string;
+    value: string;
+    icon: typeof Truck;
+    color: string;
+    sub?: React.ReactNode;
+    trend?: React.ReactNode;
+  }> = [
     {
       label: "Total Armada",
       value: formatNumber(d?.total_kendaraan ?? 0),
       icon: Truck,
       color: "text-slate-500",
       trend: <TrendPill today={d?.total_kendaraan ?? 0} yesterday={(d?.total_kendaraan ?? 0) - 2} />,
-    },
-    {
-      label: "Online",
-      value: formatNumber(d?.armada_online ?? 0),
-      icon: PlayCircle,
-      color: "text-emerald-500",
-      sub: <span className="text-[10px] text-emerald-600 font-semibold">{d?.total_kendaraan ? Math.round(((d.armada_online ?? 0) / d.total_kendaraan) * 100) : 0}%</span>,
-    },
-    {
-      label: "Dalam Perjalanan",
-      value: formatNumber(vehicles.filter((v) => vehicleCategory(v) === "perjalanan").length),
-      icon: RouteIcon,
-      color: "text-blue-500",
-    },
-    {
-      label: "Loading",
-      value: formatNumber(vehicles.filter((v) => vehicleCategory(v) === "loading").length),
-      icon: PackageCheck,
-      color: "text-amber-500",
-    },
-    {
-      label: "Offline",
-      value: formatNumber(offlineVehicles.length),
-      icon: Minus,
-      color: "text-slate-400",
-      sub: <span className="text-[10px] text-slate-400 font-semibold">{d?.total_kendaraan ? Math.round(((offlineVehicles.length) / d.total_kendaraan) * 100) : 0}%</span>,
     },
     {
       label: "Jadwal Hari Ini",
@@ -1509,8 +1413,8 @@ function OperationalDashboard() {
         </div>
       )}
 
-      {/* KPI — 8 cards, 1 baris di desktop */}
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-8">
+      {/* KPI — 4 cards, 1 baris di desktop */}
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-4">
         {summaryCards.map((c) => (
           <div
             key={c.label}
@@ -1710,26 +1614,19 @@ function OperationalDashboard() {
                   );
                 })()}
 
-                {/* Info driver + kapasitas */}
+                {/* Info driver */}
                 {(() => {
-                  const kd = kendaraanMap.get(selectedVehicle.id_kendaraan);
                   const dr = drivers?.find((driver) => driver.id_driver === selectedVehicle.id_driver);
                   return (
-                    <div className="shrink-0 space-y-1 border-b border-slate-100 pb-2 text-xs">
+                    <div className="shrink-0 border-b border-slate-100 pb-2 text-xs">
                       <WhatsAppContact phone={dr?.no_hp} name={dr?.nama_driver} />
-                      <MetricRow label="Kapasitas" value={
-                        <span>
-                          {kd?.kapasitas_koli != null ? `${kd.kapasitas_koli} koli` : "—"}
-                          {kd?.kapasitas_kg != null ? ` / ${kd.kapasitas_kg} kg` : ""}
-                        </span>
-                      } />
                     </div>
                   );
                 })()}
 
                 {/* Tabs */}
                 <div className="flex items-center gap-0.5 rounded-md border border-slate-200 bg-slate-50 p-0.5">
-                  {(["jadwal", "muatan", "riwayat"] as const).map((t) => (
+                  {(["jadwal", "riwayat"] as const).map((t) => (
                     <button key={t} type="button" onClick={() => setDetailTab(t)}
                       className={cn("flex-1 rounded px-2 py-1 text-[11px] font-bold capitalize transition-all",
                         detailTab === t ? "bg-[#FEA103] text-white" : "text-slate-500 hover:text-slate-800",
@@ -1743,26 +1640,6 @@ function OperationalDashboard() {
                 {/* Tab: Jadwal */}
                 {detailTab === "jadwal" && (
                   <>
-                    <div className="flex items-center gap-2 rounded-md border border-amber-200/80 bg-amber-50/60 px-2.5 py-1.5 text-xs">
-                      <span className="shrink-0 font-bold text-amber-800">
-                        {isSelectedPickup ? "Muatan Hari Ini" : "Muatan"}
-                      </span>
-                      <span className="ml-auto flex items-center gap-2.5 text-slate-700">
-                        {isSelectedPickup ? (
-                          <>
-                            <span className="font-bold text-amber-900">{displayAwb} AWB</span>
-                            <span><b>{displayKoli}</b> koli</span>
-                            <span><b>{displayEcer}</b> ecer</span>
-                          </>
-                        ) : (
-                          <>
-                            <span><b>{selectedVehicle.total_koli ?? 0}</b> koli</span>
-                            <span><b>{selectedVehicle.total_eceran ?? 0}</b> ecer</span>
-                            <span><b>{selectedVehicle.total_high_value ?? 0}</b> HV</span>
-                          </>
-                        )}
-                      </span>
-                    </div>
                     <input type="date" value={selectedDate} max={todayLocal()}
                       onChange={(e) => setSelectedDate(e.target.value || "")}
                       className="w-full rounded-md border border-slate-200 bg-white px-3 py-1.5 text-sm focus:border-[#0c1e3a] focus:outline-none focus:ring-2 focus:ring-[#0c1e3a]/20"
@@ -1799,92 +1676,6 @@ function OperationalDashboard() {
                       <DashboardLogTable key={`${selectedId}-${selectedDate}-${detailTab}`} events={driverHistory} activeRitaseId={selectedRitaseId ?? undefined} ritaseInfoMap={historyInfoMap} />
                     )}
                   </>
-                )}
-
-                {/* Tab: Muatan */}
-                {detailTab === "muatan" && (
-                  <div className="min-h-0 overflow-y-auto space-y-2">
-                    {isSelectedPickup ? (
-                      <div className="space-y-3">
-                        <div className="grid grid-cols-2 gap-2">
-                          <div className="rounded-md border border-amber-100 bg-amber-50/70 p-2.5">
-                            <p className="text-[10px] font-bold uppercase text-amber-700">Total AWB Hari Ini</p>
-                            <p className="text-xl font-bold tabular-nums text-amber-950">{displayAwb}</p>
-                          </div>
-                          <div className="rounded-md border border-slate-100 bg-slate-50 p-2.5">
-                            <p className="text-[10px] font-bold uppercase text-slate-400">Total Koli</p>
-                            <p className="text-xl font-bold tabular-nums text-slate-800">{displayKoli}</p>
-                          </div>
-                          <div className="rounded-md border border-slate-100 bg-slate-50 p-2.5">
-                            <p className="text-[10px] font-bold uppercase text-slate-400">Eceran</p>
-                            <p className="text-lg font-bold tabular-nums text-slate-800">{displayEcer}</p>
-                          </div>
-                          <div className="rounded-md border border-slate-100 bg-slate-50 p-2.5">
-                            <p className="text-[10px] font-bold uppercase text-slate-400">High Value</p>
-                            <p className="text-lg font-bold tabular-nums text-slate-800">{displayHv}</p>
-                          </div>
-                        </div>
-                        <div className="rounded-lg border border-slate-200 bg-white p-3 text-xs space-y-1">
-                          <p className="font-semibold text-slate-700">Status Operasional Pickup:</p>
-                          <p className="text-slate-500 capitalize">Status: <b className="text-slate-800">{selectedVehicle.status || "Standby"}</b></p>
-                        </div>
-                        <a href={"/riwayat-pickup?driver=" + encodeURIComponent(selectedVehicle.nama_driver || "")} className="block text-center text-xs font-semibold text-blue-600 hover:underline py-1">
-                          Lihat Riwayat Lengkap di Menu Pickup &rarr;
-                        </a>
-                      </div>
-                    ) : (
-                      (() => {
-                        const stops = ritaseDetail?.stops ?? [];
-                        const events = history ?? [];
-                        const bongkarEvents = events.filter((e) => e.status === "Bongkar Muat Barang");
-                        const totalKoli = bongkarEvents.reduce((sum, e) => sum + (e.jumlah_koli ?? 0), 0);
-                        const totalEcer = bongkarEvents.reduce((sum, e) => sum + (e.jumlah_ecer ?? 0), 0);
-                        const totalHV = bongkarEvents.reduce((sum, e) => sum + (e.jumlah_high_value ?? 0), 0);
-                        const totalAWB = (ritaseDetail?.total_awb ?? 0);
-                        const dropped = stops.filter((s) => s.jenis_stop === "drop_point");
-                        const gws = stops.filter((s) => s.jenis_stop === "gateway");
-                        return (
-                          <>
-                            <div className="grid grid-cols-2 gap-2">
-                              <div className="rounded-md border border-slate-100 bg-slate-50 p-2">
-                                <p className="text-[10px] font-bold uppercase text-slate-400">Total AWB</p>
-                                <p className="text-lg font-bold tabular-nums text-slate-800">{totalAWB}</p>
-                              </div>
-                              <div className="rounded-md border border-slate-100 bg-slate-50 p-2">
-                                <p className="text-[10px] font-bold uppercase text-slate-400">Koli Terkirim</p>
-                                <p className="text-lg font-bold tabular-nums text-slate-800">{totalKoli}</p>
-                              </div>
-                              <div className="rounded-md border border-slate-100 bg-slate-50 p-2">
-                                <p className="text-[10px] font-bold uppercase text-slate-400">Eceran</p>
-                                <p className="text-lg font-bold tabular-nums text-slate-800">{totalEcer}</p>
-                              </div>
-                              <div className="rounded-md border border-slate-100 bg-slate-50 p-2">
-                                <p className="text-[10px] font-bold uppercase text-slate-400">High Value</p>
-                                <p className="text-lg font-bold tabular-nums text-slate-800">{totalHV}</p>
-                              </div>
-                            </div>
-                            <div className="rounded-md border border-slate-200 bg-white px-3 py-2">
-                              <p className="text-[11px] font-bold text-slate-500">Tujuan: {dropped.length} drop point · {gws.length} gateway</p>
-                            </div>
-                            {bongkarEvents.length === 0 ? (
-                              <p className="py-4 text-center text-xs text-slate-400">Belum ada data muatan</p>
-                            ) : (
-                              <div className="space-y-1.5">
-                                {bongkarEvents.map((ev, i) => (
-                                  <div key={i} className="flex items-center gap-2 rounded-md border border-slate-100 bg-slate-50 px-2.5 py-1.5 text-xs">
-                                    <span className="truncate font-semibold text-slate-700">{ev.nama_lokasi ?? "—"}</span>
-                                    <span className="ml-auto shrink-0 tabular-nums text-slate-500">
-                                      {ev.jumlah_koli ?? 0} koli · {ev.jumlah_ecer ?? 0} ecer · {ev.jumlah_high_value ?? 0} HV
-                                    </span>
-                                  </div>
-                                ))}
-                              </div>
-                            )}
-                          </>
-                        );
-                      })()
-                    )}
-                  </div>
                 )}
 
                 {/* Tab: Riwayat */}
@@ -1932,122 +1723,6 @@ function OperationalDashboard() {
         </Card>
       </div>
 
-      {/* ── BOTTOM 4 CARDS ── */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-
-        {/* Alert & Notifikasi */}
-        <Card className="rounded-lg border-slate-200">
-          <CardHeader className="px-3 pb-2 pt-4">
-            <CardTitle className="flex items-center gap-2 text-sm font-semibold">
-              <AlertTriangle className="h-4 w-4 text-rose-500" /> Alert & Notifikasi
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {alerts.length === 0 ? (
-              <p className="py-4 text-center text-xs text-slate-400">Tidak ada alert</p>
-            ) : (
-              <div className="space-y-2">
-                {alerts.slice(0, 4).map((a, i) => (
-                  <div key={i} className="flex items-start gap-2 rounded-md border border-rose-100 bg-rose-50/60 px-2.5 py-2">
-                    <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-500" />
-                    <div className="min-w-0">
-                      <p className="text-xs font-semibold text-rose-800">{a.kategori}</p>
-                      <p className="text-[11px] text-rose-600">{a.pesan}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Rangkuman Hari Ini */}
-        <Card className="rounded-lg border-slate-200">
-          <CardHeader className="px-3 pb-2 pt-4">
-            <CardTitle className="flex items-center gap-2 text-sm font-semibold">
-              <ClipboardList className="h-4 w-4 text-[#0c1e3a]" /> Rangkuman Hari Ini
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2.5">
-            <div className="grid grid-cols-2 gap-2">
-              <div className="rounded-md border border-slate-100 bg-slate-50 p-2">
-                <p className="text-[10px] font-bold uppercase text-slate-400">Total Koli</p>
-                <p className="text-lg font-bold tabular-nums text-slate-800">{formatNumber(d?.total_koli_hari_ini ?? 0)}</p>
-              </div>
-              <div className="rounded-md border border-slate-100 bg-slate-50 p-2">
-                <p className="text-[10px] font-bold uppercase text-slate-400">High Value</p>
-                <p className="text-lg font-bold tabular-nums text-slate-800">{formatNumber(d?.total_high_value_hari_ini ?? 0)}</p>
-              </div>
-              <div className="rounded-md border border-slate-100 bg-slate-50 p-2">
-                <p className="text-[10px] font-bold uppercase text-slate-400">Eceran</p>
-                <p className="text-lg font-bold tabular-nums text-slate-800">{formatNumber(d?.total_eceran_hari_ini ?? 0)}</p>
-              </div>
-              <div className="rounded-md border border-slate-100 bg-slate-50 p-2">
-                <p className="text-[10px] font-bold uppercase text-slate-400">Jadwal</p>
-                <p className="text-lg font-bold tabular-nums text-slate-800">{formatNumber(d?.ritase_hari_ini ?? 0)}</p>
-              </div>
-            </div>
-            <div className="border-t border-slate-100 pt-2 space-y-1.5">
-              <DurasiBar label="Rata² Loading" value={avgLoading} pct={pct(avgLoading)} />
-              <DurasiBar label="Rata² Perjalanan" value={avgPerjalanan} pct={pct(avgPerjalanan)} />
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Bottleneck */}
-        <Card className="rounded-lg border-slate-200">
-          <CardHeader className="px-3 pb-2 pt-4">
-            <CardTitle className="flex items-center gap-2 text-sm font-semibold">
-              <AlertTriangle className="h-4 w-4 text-amber-500" /> Bottleneck
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {bottlenecks.length === 0 ? (
-              <p className="py-4 text-center text-xs text-slate-400">Tidak ada bottleneck</p>
-            ) : (
-              <div className="space-y-2">
-                {bottlenecks.slice(0, 4).map((b, i) => (
-                  <div key={i} className="flex items-start gap-2 rounded-md border border-amber-100 bg-amber-50/60 px-2.5 py-2">
-                    <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" />
-                    <div className="min-w-0">
-                      <p className="text-xs font-semibold text-amber-800">{b.label}</p>
-                      <p className="text-[11px] text-amber-600">{b.deskripsi ?? `${b.indikator}: ${b.nilai}`}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Aktivitas Terakhir */}
-        <Card className="rounded-lg border-slate-200">
-          <CardHeader className="px-3 pb-2 pt-4">
-            <CardTitle className="flex items-center gap-2 text-sm font-semibold">
-              <Clock className="h-4 w-4 text-sky-500" /> Aktivitas Terakhir
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {recentActivities.length === 0 ? (
-              <p className="py-4 text-center text-xs text-slate-400">Belum ada aktivitas</p>
-            ) : (
-              <div className="space-y-1.5">
-                {recentActivities.map((a, i) => (
-                  <div key={i} className="flex items-center justify-between gap-2 rounded-md px-2 py-1.5 hover:bg-slate-50">
-                    <div className="min-w-0">
-                      <p className="truncate font-mono text-xs font-semibold text-slate-700">{a.plat}</p>
-                      <p className="truncate text-[11px] text-slate-500">{statusLabel(a.status)}</p>
-                    </div>
-                    <span className="shrink-0 text-[10px] tabular-nums text-slate-400">
-                      {new Date(a.time).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" })}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
     </div>
   );
 }
@@ -2062,28 +1737,4 @@ export default function DashboardPage() {
   return <OperationalDashboard />;
 }
 
-function DurasiBar({ label, value, pct }: { label: string; value: number; pct: number }) {
-  return (
-    <div>
-      <div className="mb-1 flex items-center justify-between text-sm">
-        <span className="text-slate-600">{label}</span>
-        <span className="font-bold tabular-nums text-slate-800">
-          {fmtFull(value)}
-          <span className="ml-1.5 text-[11px] font-semibold text-slate-400">({pct}%)</span>
-        </span>
-      </div>
-      <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
-        <div className="h-full rounded-full bg-[#0c1e3a]" style={{ width: `${Math.max(pct, 4)}%` }} />
-      </div>
-    </div>
-  );
-}
 
-function MetricRow({ label, value }: { label: string; value: React.ReactNode }) {
-  return (
-    <div className="flex items-center justify-between gap-2 text-sm">
-      <span className="text-xs text-slate-500">{label}</span>
-      <span className="text-sm font-medium text-slate-800">{value}</span>
-    </div>
-  );
-}

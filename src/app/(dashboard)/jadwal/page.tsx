@@ -69,8 +69,11 @@ export default function JadwalPage() {
   };
 
   const todayStr = getNDaysAgo(0);
+  const yesterdayStr = getNDaysAgo(1);
   const [selectedDate, setSelectedDate] = useState<string>(todayStr);
   const isDatePast = selectedDate < todayStr;
+  const isYesterday = selectedDate === yesterdayStr;
+  const isTooOld = selectedDate < yesterdayStr;
   const [searchQuery] = useState<string>("");
   const [ritaseFilter, setRitaseFilter] = useState<string>("all");
   const [jenisFilter, setJenisFilter] = useState<string>("outgoing");
@@ -241,13 +244,14 @@ export default function JadwalPage() {
         }
       />
 
-      {/* Warning tanggal lalu */}
-      {isDatePast && (
+      {/* Info / warning tanggal lalu */}
+      {(isTooOld || isYesterday) && (
         <div className="mb-4 flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2.5 dark:border-amber-800 dark:bg-amber-950/40">
           <AlertTriangle className="h-4 w-4 shrink-0 text-amber-500" />
           <p className="text-xs font-medium text-amber-700 dark:text-amber-300">
-            Tanggal yang dipilih sudah berlalu. Tidak bisa generate atau membuat
-            jadwal baru.
+            {isTooOld
+              ? "Tanggal terlalu lama. Maksimal Kemarin."
+              : "Untuk Kemarin hanya bisa Buat Jadwal Manual. Generate Otomatis tidak tersedia."}
           </p>
         </div>
       )}
@@ -271,7 +275,7 @@ export default function JadwalPage() {
         outgoingCount={outgoingCount}
         incomingCount={incomingCount}
         ritaseOptions={ritaseOptions}
-        isDatePast={isDatePast}
+        isManualDisabled={isTooOld}
         onOpenCreateModal={() => setShowCreateModal(true)}
       />
 
@@ -315,7 +319,7 @@ export default function JadwalPage() {
         open={showCreateModal}
         onClose={() => setShowCreateModal(false)}
         selectedDate={selectedDate}
-        todayStr={todayStr}
+        minDateStr={isYesterday ? yesterdayStr : todayStr}
         masterOptions={masterOptions}
         implantOptions={implantOptions}
         defaultImplantPoint={defaultImplantPoint}

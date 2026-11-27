@@ -34,6 +34,8 @@ interface DataTableProps<T> {
   tableLayout?: "auto" | "fixed";
   /** Tampilkan kolom nomor urut (#) di kiri tabel. */
   showRowIndex?: boolean;
+  /** Label header kolom nomor urut. Default "#". */
+  rowIndexHeader?: string;
   /** CSS class tambahan per baris (mis. colored border berdasarkan status). */
   rowClassName?: (row: T) => string;
 }
@@ -54,6 +56,7 @@ export function DataTable<T>({
   defaultPageSize = 10,
   tableLayout = "auto",
   showRowIndex = false,
+  rowIndexHeader = "#",
   rowClassName,
 }: DataTableProps<T>) {
   const [q, setQ] = useState("");
@@ -160,7 +163,7 @@ export function DataTable<T>({
           <thead>
             <tr className="border-b-2 border-slate-200 text-left text-[11px] uppercase tracking-wide text-slate-500">
               {showRowIndex && (
-                <th className="px-4 py-2.5 font-semibold select-none w-10">#</th>
+                <th className="px-4 py-2.5 font-semibold select-none w-10">{rowIndexHeader}</th>
               )}
               {columns.map((c, idx) => (
                 <th

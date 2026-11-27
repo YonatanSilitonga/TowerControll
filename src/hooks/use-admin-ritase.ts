@@ -69,16 +69,24 @@ export interface PreviewGenerateResponse {
   total_preview: number;
   total_hari_ini: number;
   total_besok: number;
+  total_base?: number;
+  total_next?: number;
+  base_tanggal?: string;
+  next_tanggal?: string;
   routes: PreviewRoute[];
 }
 
-/** Fetch preview for 1-Click Auto-Generate Daily Ritases */
-export function usePreviewDailyRitase() {
+/** Fetch preview for 1-Click Auto-Generate Daily Ritases untuk tanggal tertentu. */
+export function usePreviewDailyRitase(tanggal?: string, enabled = false) {
   const token = useAuthStore(tokenSelector);
   return useQuery({
-    queryKey: ["admin-ritase-preview"],
-    queryFn: () => get<PreviewGenerateResponse>("/ritase/generate/preview", { token }),
-    enabled: false, // fetch on demand when modal opens
+    queryKey: ["admin-ritase-preview", tanggal],
+    queryFn: () =>
+      get<PreviewGenerateResponse>("/ritase/generate/preview", {
+        token,
+        query: { tanggal },
+      }),
+    enabled,
   });
 }
 
