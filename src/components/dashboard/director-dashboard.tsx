@@ -6,6 +6,7 @@ import {
   AlertTriangle,
   ArrowDownRight,
   ArrowUpRight,
+  ChevronRight,
   Clock,
   Gem,
   MapPin,
@@ -533,7 +534,7 @@ export function DirectorDashboard() {
             <div className="min-w-0">
               <CardTitle className="flex items-center gap-1.5 text-sm font-bold text-slate-900">
                 <AlertTriangle className="h-4 w-4 text-amber-500" />
-                Perlu Perhatian
+                Keterlambatan
                 <InfoTip
                   text="Driver yang mendekati atau melewati batas waktu tiba di gateway pada tanggal terpilih. Pilih tanggal di header untuk melihat tanggal lain."
                   align="right"
@@ -543,18 +544,27 @@ export function DirectorDashboard() {
                 {formatDayLabel(attention.selectedDate)}
               </p>
             </div>
-            {attention.items.length > 0 && (
-              <span
-                className={cn(
-                  "shrink-0 rounded-full px-2 py-0.5 text-[9px] font-bold",
-                  attention.hasCritical
-                    ? "bg-rose-100 text-rose-700"
-                    : "bg-amber-100 text-amber-700"
-                )}
+            <div className="flex shrink-0 items-center gap-1.5">
+              {attention.items.length > 0 && (
+                <span
+                  className={cn(
+                    "rounded-full px-2 py-0.5 text-[9px] font-bold",
+                    attention.hasCritical
+                      ? "bg-rose-100 text-rose-700"
+                      : "bg-amber-100 text-amber-700"
+                  )}
+                >
+                  {attention.items.length} driver
+                </span>
+              )}
+              <Link
+                href={`/perlu-perhatian?tanggal=${attention.selectedDate}`}
+                className="inline-flex items-center gap-0.5 rounded-md border border-slate-200 bg-white px-2 py-1 text-[10px] font-semibold text-slate-600 transition-colors hover:bg-slate-50"
               >
-                {attention.items.length} driver
-              </span>
-            )}
+                Lihat detail
+                <ChevronRight className="h-3 w-3" />
+              </Link>
+            </div>
           </div>
         </CardHeader>
         <CardContent className="flex min-h-0 flex-1 flex-col gap-1.5 px-3 pb-3 pt-0">

@@ -62,7 +62,7 @@ export function RitaseGatewayAlertBanner({ compact = false }: { compact?: boolea
       aria-label="Peringatan Keterlambatan Gateway"
       className={cn(
         "transition-all duration-300",
-        compact ? "w-full max-w-3xl mx-auto" : "w-full px-4 pt-3 pb-1"
+        compact ? "w-full max-w-3xl mx-auto" : "w-full px-3 pt-3 pb-1 sm:px-4"
       )}
     >
       <div
@@ -74,37 +74,45 @@ export function RitaseGatewayAlertBanner({ compact = false }: { compact?: boolea
         )}
       >
         {/* Header alert */}
-        <div className="flex items-center justify-between border-b border-black/5 px-4 py-2.5 dark:border-white/10">
-          <div className="flex items-center gap-2">
+        <div className="flex items-start justify-between gap-2 border-b border-black/5 px-3 py-2.5 dark:border-white/10 sm:px-4">
+          <div className="flex min-w-0 flex-1 items-start gap-2">
             <span
               className={cn(
-                "flex h-7 w-7 items-center justify-center rounded-lg shadow-sm",
+                "flex h-7 w-7 shrink-0 items-center justify-center rounded-lg shadow-sm",
                 hasCritical ? "bg-rose-600 text-white animate-pulse" : "bg-amber-600 text-white"
               )}
             >
               {hasCritical ? <ShieldAlert className="h-4 w-4" /> : <AlertTriangle className="h-4 w-4" />}
             </span>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-extrabold uppercase tracking-wider">
-                  {hasCritical ? "Peringatan Kritis: Terlambat Sampai Gateway" : "Peringatan SLA: Waktu Menuju Gateway Mau Habis"}
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span className="text-[11px] font-extrabold uppercase tracking-wide sm:text-xs sm:tracking-wider">
+                  <span className="sm:hidden">
+                    {hasCritical ? "Terlambat Sampai Gateway" : "Waktu Menuju Gateway Mau Habis"}
+                  </span>
+                  <span className="hidden sm:inline">
+                    {hasCritical ? "Peringatan Kritis: Terlambat Sampai Gateway" : "Peringatan SLA: Waktu Menuju Gateway Mau Habis"}
+                  </span>
                 </span>
                 <span
                   className={cn(
-                    "rounded-full px-2 py-0.5 text-[10px] font-bold",
+                    "shrink-0 rounded-full px-1.5 py-0.5 text-[9px] font-bold sm:px-2 sm:text-[10px]",
                     hasCritical ? "bg-rose-200 text-rose-800 dark:bg-rose-900 dark:text-rose-200" : "bg-amber-200 text-amber-800 dark:bg-amber-900 dark:text-amber-200"
                   )}
                 >
                   {alertItems.length} Driver
                 </span>
               </div>
-              <p className="text-[11px] opacity-80">
+              <p className="mt-0.5 hidden text-[11px] leading-snug opacity-80 sm:block">
                 Driver reguler belum update status sampai ke gateway dan batas waktu segera berakhir. Segera hubungi driver!
+              </p>
+              <p className="mt-0.5 text-[10px] leading-snug opacity-80 sm:hidden">
+                Driver belum update status sampai gateway. Segera hubungi driver!
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-1.5">
             <button
               type="button"
               onClick={() => setSoundEnabled(!soundEnabled)}
@@ -129,25 +137,25 @@ export function RitaseGatewayAlertBanner({ compact = false }: { compact?: boolea
         </div>
 
         {/* List card driver yang bermasalah */}
-        <div className="divide-y divide-black/5 p-2 dark:divide-white/10 space-y-1.5">
+        <div className="divide-y divide-black/5 p-1.5 dark:divide-white/10 space-y-1.5 sm:p-2">
           {alertItems.map((item) => (
             <div
               key={item.idRitase}
               className={cn(
-                "flex flex-wrap items-center justify-between gap-3 rounded-lg bg-white/80 p-3 shadow-xs dark:bg-slate-900/80 transition-all",
+                "relative flex flex-col gap-2.5 rounded-lg bg-white/80 p-3 shadow-xs transition-all dark:bg-slate-900/80 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3",
                 item.isOverdue
                   ? "border border-rose-200 hover:border-rose-300 dark:border-rose-900"
                   : "border border-amber-200 hover:border-amber-300 dark:border-amber-900"
               )}
             >
               {/* Info driver & ritase */}
-              <div className="flex items-start gap-3 min-w-[240px]">
+              <div className="w-full min-w-0 pr-10 sm:w-auto sm:flex-1 sm:min-w-[240px] sm:pr-0">
                 <div className="space-y-0.5">
-                  <div className="flex items-center gap-2">
-                    <span className="font-bold text-sm text-slate-900 dark:text-white uppercase tracking-tight">
+                  <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                    <span className="text-sm font-bold uppercase tracking-tight text-slate-900 dark:text-white">
                       {item.namaDriver}
                     </span>
-                    <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                    <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300 sm:text-[11px]">
                       {item.nopol}
                     </span>
                     <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-blue-700 dark:bg-blue-950 dark:text-blue-300">
@@ -156,23 +164,23 @@ export function RitaseGatewayAlertBanner({ compact = false }: { compact?: boolea
                   </div>
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600 dark:text-slate-400">
                     <span className="inline-flex items-center gap-1">
-                      <MapPin className="h-3.5 w-3.5 text-slate-400" />
+                      <MapPin className="h-3.5 w-3.5 shrink-0 text-slate-400" />
                       Tujuan: <strong className="text-slate-800 dark:text-slate-200">{item.namaGateway}</strong>
                     </span>
                     <span className="inline-flex items-center gap-1">
-                      <Clock className="h-3.5 w-3.5 text-slate-400" />
+                      <Clock className="h-3.5 w-3.5 shrink-0 text-slate-400" />
                       Batas Waktu: <strong>{item.jamSelesai} WIB</strong>
                     </span>
                   </div>
                 </div>
               </div>
 
-              {/* Countdown / Status keterlambatan */}
-              <div className="flex items-center gap-3">
-                <div className="text-right">
+              {/* Countdown / Status keterlambatan + aksi */}
+              <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center sm:gap-3">
+                <div className="flex flex-col gap-0.5 sm:items-end sm:text-right">
                   <span
                     className={cn(
-                      "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-extrabold shadow-2xs",
+                      "inline-flex w-fit items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-extrabold shadow-2xs sm:text-xs",
                       item.isOverdue
                         ? "bg-rose-600 text-white animate-pulse"
                         : "bg-amber-500 text-white"
@@ -183,33 +191,33 @@ export function RitaseGatewayAlertBanner({ compact = false }: { compact?: boolea
                       ? `Terlambat ${Math.abs(item.diffMinutes)} Menit!`
                       : `Sisa ${item.diffMinutes} Menit Lagi`}
                   </span>
-                  <p className="mt-0.5 text-[10px] font-medium text-slate-500">
+                  <p className="text-[10px] font-medium text-slate-500">
                     {item.isOverdue ? "Segera hubungi driver" : "Menuju batas waktu"}
                   </p>
                 </div>
 
                 {/* Tombol Aksi */}
-                <div className="flex items-center gap-2">
+                <div className="flex w-full items-center gap-2 sm:w-auto">
                   {item.waUrl ? (
                     <a
                       href={item.waUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white shadow-sm hover:bg-emerald-700 active:scale-95 transition-all"
+                      className="inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-emerald-600 px-2 py-2 text-[11px] font-bold text-white shadow-sm transition-all hover:bg-emerald-700 active:scale-95 sm:flex-none sm:px-3 sm:text-xs"
                     >
-                      <MessageCircle className="h-4 w-4" />
+                      <MessageCircle className="h-4 w-4 shrink-0" />
                       Hubungi Driver
                     </a>
                   ) : (
-                    <span className="text-[11px] text-slate-400 italic">No HP tidak tersedia</span>
+                    <span className="flex-1 text-[11px] italic text-slate-400 sm:flex-none">No HP tidak tersedia</span>
                   )}
 
                   {item.idKendaraan > 0 && (
                     <Link
                       href={`/armada/live-map?kendaraan=${item.idKendaraan}`}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-700 shadow-sm hover:bg-slate-50 active:scale-95 transition-all dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                      className="inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-2 py-2 text-[11px] font-bold text-slate-700 shadow-sm transition-all hover:bg-slate-50 active:scale-95 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 sm:flex-none sm:px-3 sm:text-xs"
                     >
-                      <MapPin className="h-4 w-4 text-blue-600" />
+                      <MapPin className="h-4 w-4 shrink-0 text-blue-600" />
                       Pantau di Peta
                     </Link>
                   )}
@@ -220,7 +228,8 @@ export function RitaseGatewayAlertBanner({ compact = false }: { compact?: boolea
                       setDismissedIds((prev) => new Set(prev).add(item.idRitase));
                     }}
                     title="Abaikan untuk sesi ini"
-                    className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800"
+                    aria-label="Abaikan peringatan driver ini"
+                    className="absolute right-1.5 top-1.5 inline-flex rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800 sm:static sm:right-auto sm:top-auto sm:shrink-0"
                   >
                     <X className="h-4 w-4" />
                   </button>

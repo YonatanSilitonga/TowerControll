@@ -105,6 +105,22 @@ export interface AdminRitaseItem {
   total_koli?: number | null;
   total_eceran?: number | null;
   total_high_value?: number | null;
+  /** AWB yang sudah dikonfirmasi (konfirmasi_penjemputan) untuk ritase ini. */
+  total_awb?: number | null;
+  /** AWB rencana dari kolom ritase.total_awb. */
+  total_awb_rencana?: number | null;
+  /** Gateway akhir hasil deteksi drop point (JKT / SEG / kosong). */
+  gateway_akhir?: string | null;
+  /** Nama drop point gateway akhir. */
+  gateway_akhir_nama?: string | null;
+  /** True jika ada konfirmasi penjemputan untuk ritase ini. */
+  has_konfirmasi?: boolean | null;
+  /** Koli tujuan gateway akhir dari konfirmasi penjemputan. */
+  koli_gateway_akhir?: number | null;
+  /** Ecer tujuan gateway akhir dari konfirmasi penjemputan. */
+  ecer_gateway_akhir?: number | null;
+  /** HV tujuan gateway akhir dari konfirmasi penjemputan. */
+  hv_gateway_akhir?: number | null;
   stops: AdminRitaseStop[];
   created_at?: string | null;
   updated_at?: string | null;

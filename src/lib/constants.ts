@@ -67,7 +67,7 @@ export const ROLE_MENU: Record<UserRole, string[]> = {
     "export-excel",
   ],
   direktur: [
-    "dashboard", "armada-live-map", "driver-rute",
+    "dashboard", "perlu-perhatian", "armada-live-map", "driver-rute",
     "dropper", "implan-dilayani", "seller-dilayani", "dropper-dilayani",
     "efektivitas-armada",
   ],

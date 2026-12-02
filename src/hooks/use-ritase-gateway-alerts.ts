@@ -29,6 +29,17 @@ export interface GatewayAlertItem {
   status: string;
   phone: string;
   waUrl: string | null;
+  totalAwb: number;
+  totalAwbRencana: number;
+  totalKoli: number;
+  totalEceran: number;
+  totalHighValue: number;
+  gatewayAkhir: string;
+  gatewayAkhirNama: string;
+  hasKonfirmasi: boolean;
+  koliGatewayAkhir: number;
+  ecerGatewayAkhir: number;
+  hvGatewayAkhir: number;
 }
 
 function parseTimeToMinutes(value?: string | null): number | null {
@@ -189,6 +200,17 @@ export function buildGatewayAlertItems({
       status: ritase.status || "",
       phone,
       waUrl,
+      totalAwb: ritase.total_awb ?? 0,
+      totalAwbRencana: ritase.total_awb_rencana ?? 0,
+      totalKoli: ritase.total_koli ?? 0,
+      totalEceran: ritase.total_eceran ?? 0,
+      totalHighValue: ritase.total_high_value ?? 0,
+      gatewayAkhir: ritase.gateway_akhir ?? "",
+      gatewayAkhirNama: ritase.gateway_akhir_nama ?? "",
+      hasKonfirmasi: ritase.has_konfirmasi ?? false,
+      koliGatewayAkhir: ritase.koli_gateway_akhir ?? 0,
+      ecerGatewayAkhir: ritase.ecer_gateway_akhir ?? 0,
+      hvGatewayAkhir: ritase.hv_gateway_akhir ?? 0,
     });
   }
 

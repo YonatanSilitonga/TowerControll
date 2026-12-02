@@ -100,6 +100,15 @@
   }
 }
 
+/* Sembunyikan scrollbar untuk area yang bisa digeser horizontal. */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 /* Popup Leaflet — lebih ramping dari bawaan (padding 12px tebal) biar
    tidak kelihatan besar, terutama di layar kecil. */
 .leaflet-popup-content-wrapper,

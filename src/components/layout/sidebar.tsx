@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  AlertTriangle,
   Briefcase,
   Building2,
   Calendar,
@@ -88,6 +89,7 @@ const NAV: NavItem[] = [
   { label: "Foto Manifest Driver", href: "/manifest-foto", icon: Camera, key: "manifest-foto" },
   { label: "Utilisasi Muatan", href: "/utilisasi-muatan", icon: Gauge, key: "utilisasi-muatan" },
   { label: "Export Excel", href: "/export-excel", icon: FileSpreadsheet, key: "export-excel" },
+  { label: "Keterlambatan", href: "/perlu-perhatian", icon: AlertTriangle, key: "perlu-perhatian" },
   { label: "Efektivitas Armada", href: "/efektivitas-armada", icon: Gauge, key: "efektivitas-armada" },
 ];
 

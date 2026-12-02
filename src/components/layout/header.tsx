@@ -85,7 +85,7 @@ export function Header() {
   };
 
   return (
-    <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-slate-200 bg-white px-3 sm:px-5 dark:bg-background">
+    <header className="sticky top-0 z-30 flex min-h-14 items-center justify-between border-b border-slate-200 bg-white px-3 py-1.5 sm:h-14 sm:px-5 sm:py-0 dark:bg-background">
       {/* KIRI: Hamburger + Jam/Ritase */}
       <div className="flex items-center gap-2 min-w-0 flex-1">
         <MobileNav />

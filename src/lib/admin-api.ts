@@ -2,6 +2,32 @@ const API = process.env.NEXT_PUBLIC_API_URL ?? "/api/v1";
 
 const isMock = process.env.NEXT_PUBLIC_USE_MOCK === "true";
 
+function humanizeAdminError(message: string, status: number): string {
+  const lower = message.toLowerCase();
+
+  if (lower.includes("violates not-null constraint") || lower.includes("23502")) {
+    return "Ada data wajib yang belum diisi. Silakan periksa kembali form.";
+  }
+  if (lower.includes("duplicate key") || lower.includes("23505")) {
+    return "Data sudah ada. Gunakan nilai yang berbeda.";
+  }
+  if (lower.includes("foreign key") || lower.includes("23503")) {
+    return "Data terkait tidak ditemukan atau masih digunakan.";
+  }
+  if (
+    lower.includes("sqlstate") ||
+    lower.includes("pgx") ||
+    lower.includes("pq:") ||
+    lower.includes("syntax error")
+  ) {
+    return "Terjadi kesalahan pada database. Silakan coba lagi.";
+  }
+  if (status >= 500) {
+    return "Terjadi kesalahan pada server. Silakan coba lagi.";
+  }
+  return message || `HTTP ${status}`;
+}
+
 async function adminFetch<T>(path: string, opts: RequestInit = {}): Promise<T> {
   const token = (() => {
     try {
@@ -24,7 +50,8 @@ async function adminFetch<T>(path: string, opts: RequestInit = {}): Promise<T> {
 
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
-    throw new Error(body.message || `HTTP ${res.status}`);
+    const message = typeof body.message === "string" ? body.message : "";
+    throw new Error(humanizeAdminError(message, res.status));
   }
   const json = await res.json();
   return json.data as T;

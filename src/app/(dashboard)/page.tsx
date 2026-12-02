@@ -463,6 +463,11 @@ function OperationalDashboard() {
     });
   }, [isSelectedPickup, rawSelectedPickupLogs, selectedVehicle?.nama_driver, resolvedPickupUserId]);
 
+  const selectedPickupTotalAwb = useMemo(
+    () => (selectedPickupLogs ?? []).reduce((sum, l) => sum + (l.jumlah_barang || 0), 0),
+    [selectedPickupLogs]
+  );
+
   // Loading skeleton untuk koor_gudang (fokus map saja)
   if (isKoorGudang && map.isLoading) {
     return (
@@ -1644,6 +1649,12 @@ function OperationalDashboard() {
                       onChange={(e) => setSelectedDate(e.target.value || "")}
                       className="w-full rounded-md border border-slate-200 bg-white px-3 py-1.5 text-sm focus:border-[#0c1e3a] focus:outline-none focus:ring-2 focus:ring-[#0c1e3a]/20"
                     />
+                    {isSelectedPickup && !loadingSelectedPickupLogs && selectedPickupTotalAwb > 0 && (
+                      <div className="flex shrink-0 items-center justify-between rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px]">
+                        <span className="font-semibold text-amber-800">Total AWB diangkut</span>
+                        <span className="font-bold tabular-nums text-amber-900">{formatNumber(selectedPickupTotalAwb)} AWB</span>
+                      </div>
+                    )}
                     {isSelectedPickup ? (
                       loadingSelectedPickupLogs ? (
                         <Skeleton className="h-24 w-full" />
@@ -1685,6 +1696,12 @@ function OperationalDashboard() {
                       onChange={(e) => setSelectedDate(e.target.value || "")}
                       className="w-full rounded-md border border-slate-200 bg-white px-3 py-1.5 text-sm focus:border-[#0c1e3a] focus:outline-none focus:ring-2 focus:ring-[#0c1e3a]/20"
                     />
+                    {isSelectedPickup && !loadingSelectedPickupLogs && selectedPickupTotalAwb > 0 && (
+                      <div className="flex shrink-0 items-center justify-between rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px]">
+                        <span className="font-semibold text-amber-800">Total AWB diangkut</span>
+                        <span className="font-bold tabular-nums text-amber-900">{formatNumber(selectedPickupTotalAwb)} AWB</span>
+                      </div>
+                    )}
                     {isSelectedPickup ? (
                       loadingSelectedPickupLogs ? (
                         <Skeleton className="h-24 w-full" />

@@ -188,7 +188,7 @@ function RitChip({ rit }: { rit: ActiveRitStatus }) {
   return (
     <div
       className={cn(
-        "flex items-center gap-1.5 px-2 py-0.5 rounded-lg border transition-all select-none shrink-0",
+        "flex shrink-0 select-none items-center gap-1 rounded-lg border px-1.5 py-0.5 transition-all sm:gap-1.5 sm:px-2",
         isCritical
           ? "bg-rose-500/10 border-rose-500/30 text-rose-700 dark:text-rose-300"
           : isWarning
@@ -217,13 +217,14 @@ function RitChip({ rit }: { rit: ActiveRitStatus }) {
 
       {/* Nama Rit */}
       <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-900 dark:text-slate-100">
-        {rit.definition.name}
+        <span className="sm:hidden">R{rit.definition.id}</span>
+        <span className="hidden sm:inline">{rit.definition.name}</span>
       </span>
 
       {/* Countdown Timer */}
       <span
         className={cn(
-          "font-mono text-[11px] font-bold tabular-nums",
+          "font-mono text-[10px] font-bold tabular-nums sm:text-[11px]",
           isCritical
             ? "text-rose-600 dark:text-rose-400"
             : isWarning
@@ -308,8 +309,8 @@ export function HeaderRitaseTimer() {
   return (
     <div
       className={cn(
-        "inline-flex items-center gap-2 rounded-xl border px-2.5 py-1 transition-all duration-300 shadow-xs",
-        "overflow-x-auto max-w-full whitespace-nowrap text-xs shrink min-w-0 backdrop-blur-md",
+        "flex min-w-0 max-w-full flex-1 flex-col items-start gap-1 rounded-xl border px-2 py-1.5 whitespace-nowrap text-xs transition-all duration-300 shadow-xs backdrop-blur-md",
+        "sm:flex-none sm:flex-row sm:items-center sm:gap-2 sm:px-2.5 sm:py-1",
         hasCritical
           ? "border-rose-300 dark:border-rose-900 bg-rose-50/80 dark:bg-rose-950/40 ring-1 ring-rose-500/20"
           : hasWarning
@@ -342,16 +343,17 @@ export function HeaderRitaseTimer() {
       </div>
 
       {/* ── SEPARATOR DIVIDER ── */}
-      <div className="h-4 w-px bg-slate-200 dark:bg-slate-700 shrink-0" />
+      <div className="h-px w-full shrink-0 bg-slate-200 dark:bg-slate-700 sm:h-4 sm:w-px" />
 
       {/* ── SEKSI 2: STATUS RITASE ── */}
       {activeRits.length === 0 ? (
-        <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60 text-[11px] font-medium text-slate-500 dark:text-slate-400 shrink-0">
+        <div className="flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-200/60 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-500 dark:border-slate-700/60 dark:bg-slate-800/60 dark:text-slate-400">
           <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
-          <span className="hidden xs:inline">Jeda Ritase</span>
+          <span className="sm:hidden">Jeda</span>
+          <span className="hidden sm:inline">Jeda Ritase</span>
         </div>
       ) : (
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="no-scrollbar flex w-full items-center gap-1.5 overflow-x-auto pb-0.5 sm:w-auto sm:shrink-0 sm:pb-0">
           {activeRits.map((rit) => (
             <RitChip key={rit.definition.id} rit={rit} />
           ))}
