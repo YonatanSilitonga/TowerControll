@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { DataTable, type Column } from "@/components/ui/data-table";
 import { Input } from "@/components/ui/input";
-import { useDropperEntries, useInputDropper } from "@/hooks/use-dropper";
+import { useDropperEntries, useDeleteDropperEntry, useInputDropper } from "@/hooks/use-dropper";
 import { useSeller } from "@/hooks/use-seller";
 import { swal } from "@/lib/swal";
 import { cn, formatDateTime } from "@/lib/utils";
@@ -54,58 +54,83 @@ function number(value: number) {
   return value.toLocaleString("id-ID");
 }
 
-const columns: Column<DropperEntry>[] = [
-  {
-    header: "Waktu",
-    className: "w-36 whitespace-nowrap text-xs text-slate-500",
-    render: (e) => formatDateTime(e.created_at),
-  },
-  {
-    header: "Seller",
-    render: (e) => (
-      <div className="min-w-0">
-        <p className="truncate font-semibold text-slate-800 dark:text-white">
-          {e.nama_seller}
-        </p>
-        {e.kode_seller && (
-          <p className="font-mono text-[11px] text-slate-400">{e.kode_seller}</p>
-        )}
-      </div>
-    ),
-  },
-  {
-    header: "Rit",
-    className: "w-20 whitespace-nowrap",
-    render: (e) => (
-      <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
-        Rit {e.ritase_ke}
-      </span>
-    ),
-  },
-  {
-    header: "AWB",
-    className: "w-24 text-right font-mono tabular-nums",
-    render: (e) => number(e.jumlah_awb),
-  },
-  {
-    header: "AWB HV",
-    className: "w-24 text-right font-mono tabular-nums",
-    render: (e) => number(e.jumlah_awb_hv),
-  },
-  {
-    header: "Total",
-    className: "w-24 text-right font-mono font-semibold tabular-nums",
-    render: (e) => number(e.jumlah_awb + e.jumlah_awb_hv),
-  },
-  {
-    header: "Catatan",
-    render: (e) => (
-      <span className="block max-w-[260px] truncate text-xs text-slate-500" title={e.catatan}>
-        {e.catatan || "-"}
-      </span>
-    ),
-  },
-];
+function dropperColumns({
+  onDelete,
+  deleting,
+}: {
+  onDelete: (entry: DropperEntry) => void;
+  deleting: boolean;
+}): Column<DropperEntry>[] {
+  return [
+    {
+      header: "Waktu",
+      className: "w-36 whitespace-nowrap text-xs text-slate-500",
+      render: (e) => formatDateTime(e.created_at),
+    },
+    {
+      header: "Seller",
+      render: (e) => (
+        <div className="min-w-0">
+          <p className="truncate font-semibold text-slate-800 dark:text-white">
+            {e.nama_seller}
+          </p>
+          {e.kode_seller && (
+            <p className="font-mono text-[11px] text-slate-400">{e.kode_seller}</p>
+          )}
+        </div>
+      ),
+    },
+    {
+      header: "Rit",
+      className: "w-20 whitespace-nowrap",
+      render: (e) => (
+        <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
+          Rit {e.ritase_ke}
+        </span>
+      ),
+    },
+    {
+      header: "AWB",
+      className: "w-24 text-right font-mono tabular-nums",
+      render: (e) => number(e.jumlah_awb),
+    },
+    {
+      header: "AWB HV",
+      className: "w-24 text-right font-mono tabular-nums",
+      render: (e) => number(e.jumlah_awb_hv),
+    },
+    {
+      header: "Total",
+      className: "w-24 text-right font-mono font-semibold tabular-nums",
+      render: (e) => number(e.jumlah_awb + e.jumlah_awb_hv),
+    },
+    {
+      header: "Catatan",
+      render: (e) => (
+        <span className="block max-w-[260px] truncate text-xs text-slate-500" title={e.catatan}>
+          {e.catatan || "-"}
+        </span>
+      ),
+    },
+    {
+      header: "Aksi",
+      className: "w-16 text-center",
+      render: (e) => (
+        <Button
+          type="button"
+          variant="outline"
+          size="icon"
+          onClick={() => onDelete(e)}
+          disabled={deleting}
+          className="h-8 w-8 text-rose-500 hover:text-rose-600"
+          title="Hapus input"
+        >
+          <Trash2 className="h-4 w-4" />
+        </Button>
+      ),
+    },
+  ];
+}
 
 function SummaryCard({
   label,
@@ -150,12 +175,42 @@ function SummaryCard({
 
 export function DropperInputPanel() {
   const [tanggal, setTanggal] = useState(todayJakarta);
+  const [tanggalInput, setTanggalInput] = useState(todayJakarta);
   const [rows, setRows] = useState<FormRow[]>(() => [newRow()]);
   const [openInput, setOpenInput] = useState(false);
 
   const { data: sellers = [], isLoading: loadingSellers } = useSeller();
   const { data: entries = [], isLoading: loadingEntries } = useDropperEntries(tanggal);
   const inputDropper = useInputDropper();
+  const deleteEntry = useDeleteDropperEntry();
+
+  const openModal = () => {
+    setTanggalInput(todayJakarta());
+    setOpenInput(true);
+  };
+
+  const handleDelete = async (entry: DropperEntry) => {
+    const confirmed = await swal.confirm(
+      "Hapus Input Dropper?",
+      `Input ${entry.nama_seller} (Rit ${entry.ritase_ke}) akan dihapus permanen.`,
+      "Ya, hapus",
+    );
+    if (!confirmed) return;
+    try {
+      await deleteEntry.mutateAsync(entry.id);
+      swal.success("Input Dihapus", "Entri dropper berhasil dihapus.");
+    } catch (err) {
+      swal.error(
+        "Gagal Menghapus",
+        err instanceof Error ? err.message : "Terjadi kesalahan saat menghapus.",
+      );
+    }
+  };
+
+  const columns = dropperColumns({
+    onDelete: handleDelete,
+    deleting: deleteEntry.isPending,
+  });
 
   const dropperSellers = useMemo(
     () => sellers.filter((seller) => seller.is_dropper),
@@ -234,6 +289,14 @@ export function DropperInputPanel() {
 
   const handleSubmit = async () => {
     try {
+      const today = todayJakarta();
+      if (!tanggalInput) {
+        throw new Error("Tanggal input wajib dipilih.");
+      }
+      if (tanggalInput > today) {
+        throw new Error("Tanggal input tidak boleh melebihi hari ini.");
+      }
+
       const items: DropperInputItem[] = rows.map((row, index) => {
         const idSeller = Number(row.id_seller);
         const ritaseKe = Number(row.ritase_ke);
@@ -264,13 +327,15 @@ export function DropperInputPanel() {
 
       await inputDropper.mutateAsync({
         jenis_ritase: "outgoing",
+        tanggal: tanggalInput,
         items,
       });
       setRows([newRow()]);
+      setTanggal(tanggalInput);
       setOpenInput(false);
       swal.success(
         "Input Dropper Tersimpan",
-        `${items.length} seller berhasil dicatat untuk hari ini.`,
+        `${items.length} seller berhasil dicatat untuk tanggal ${tanggalInput}.`,
       );
     } catch (err) {
       swal.error(
@@ -304,7 +369,7 @@ export function DropperInputPanel() {
       <div className="flex items-center justify-end gap-2">
         <Button
           type="button"
-          onClick={() => setOpenInput(true)}
+          onClick={openModal}
           className="bg-[#0c1e3a] text-white hover:bg-[#0c1e3a]/90"
         >
           <Plus className="h-4 w-4" />
@@ -328,8 +393,8 @@ export function DropperInputPanel() {
                   Input Manual Dropper
                 </h3>
                 <p className="mt-0.5 text-[10px] text-slate-500 sm:text-xs">
-                  Input selalu dicatat untuk tanggal hari ini (WIB). Satu seller
-                  boleh diinput lebih dari sekali bila berbeda rit.
+                  Input dapat dicatat untuk hari ini atau tanggal sebelumnya (WIB).
+                  Satu seller boleh diinput lebih dari sekali bila berbeda rit.
                 </p>
               </div>
               <button
@@ -343,6 +408,22 @@ export function DropperInputPanel() {
             </div>
 
             <div className="mt-4 min-h-0 flex-1 space-y-3 overflow-y-auto pr-1">
+          <div className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-200 bg-slate-50/60 px-3 py-2 dark:border-slate-700 dark:bg-slate-800/40">
+            <label className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+              Tanggal Input
+            </label>
+            <Input
+              type="date"
+              value={tanggalInput}
+              max={todayJakarta()}
+              onChange={(e) => setTanggalInput(e.target.value)}
+              className="h-9 w-[160px]"
+            />
+            <span className="text-[11px] text-slate-500">
+              Pilih hari ini atau tanggal sebelumnya.
+            </span>
+          </div>
+
           {!loadingSellers && dropperSellers.length === 0 && (
             <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />

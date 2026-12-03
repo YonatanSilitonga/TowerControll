@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { get, post } from "@/lib/api-client";
+import { get, post, del } from "@/lib/api-client";
 import { useAuthStore } from "@/stores/auth-store";
 import type {
   DropperDilayaniPage,
@@ -46,6 +46,20 @@ export function useInputDropper() {
   return useMutation({
     mutationFn: (payload: DropperInputPayload) =>
       post<{ count: number; ids: number[] }>("/dropper/input", payload, { token }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["dropper-entries"] });
+      queryClient.invalidateQueries({ queryKey: ["dropper-dilayani"] });
+      queryClient.invalidateQueries({ queryKey: ["muatan-summary"] });
+    },
+  });
+}
+
+export function useDeleteDropperEntry() {
+  const token = useAuthStore((s) => s.token);
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) =>
+      del<{ id: number; deleted: boolean }>(`/dropper/entries/${id}`, { token }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["dropper-entries"] });
       queryClient.invalidateQueries({ queryKey: ["dropper-dilayani"] });

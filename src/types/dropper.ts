@@ -22,6 +22,7 @@ export interface DropperInputItem {
 
 export interface DropperInputPayload {
   jenis_ritase: string;
+  tanggal: string;
   items: DropperInputItem[];
 }
 
