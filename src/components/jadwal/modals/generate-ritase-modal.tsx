@@ -21,6 +21,10 @@ import {
   type MasterOptions,
   type PreviewRoute,
 } from "@/hooks/use-admin-ritase";
+import {
+  isImplantSelectable,
+  resolveImplantHost,
+} from "@/lib/implant-utils";
 import { MutationError } from "@/components/jadwal/mutation-error";
 
 type DriverItem = MasterOptions["drivers"][number];
@@ -127,13 +131,22 @@ export function GenerateRitaseModal({
                 s.nama_lokasi = masterOptions.sellers[0].nama_seller;
               }
             } else if (s.jenis_stop === "implant") {
-              const validI = implantOptions.find(
-                (sel) =>
-                  sel.id_implant === s.id_lokasi && sel.has_coordinate !== false,
+              const selected = implantOptions.find(
+                (sel) => sel.id_implant === s.id_lokasi,
               );
-              if (!validI && defaultImplantPoint) {
-                s.id_lokasi = defaultImplantPoint.id_implant;
-                s.nama_lokasi = defaultImplantPoint.nama_implant;
+              const host = resolveImplantHost(selected, implantOptions);
+              if (host?.has_coordinate) {
+                s.id_lokasi = host.id_implant;
+                s.nama_lokasi = host.nama_implant;
+              } else if (defaultImplantPoint) {
+                const fallback = resolveImplantHost(
+                  defaultImplantPoint,
+                  implantOptions,
+                );
+                s.id_lokasi =
+                  fallback?.id_implant ?? defaultImplantPoint.id_implant;
+                s.nama_lokasi =
+                  fallback?.nama_implant ?? defaultImplantPoint.nama_implant;
               }
             } else {
               const validDp = masterOptions.drop_points.find(
@@ -380,9 +393,11 @@ export function GenerateRitaseModal({
       stop.id_lokasi = g?.id_gudang ?? 1;
       stop.nama_lokasi = g?.nama_gudang ?? "Gudang Outgoing";
     } else if (newJenis === "implant") {
-      const s = defaultImplantPoint;
-      stop.id_lokasi = s?.id_implant ?? 0;
-      stop.nama_lokasi = s?.nama_implant ?? "";
+      const host = resolveImplantHost(defaultImplantPoint, implantOptions);
+      stop.id_lokasi =
+        host?.id_implant ?? defaultImplantPoint?.id_implant ?? 0;
+      stop.nama_lokasi =
+        host?.nama_implant ?? defaultImplantPoint?.nama_implant ?? "";
     } else if (newJenis === "seller") {
       const s = masterOptions?.sellers[0];
       stop.id_lokasi = s?.id_seller ?? 1;
@@ -411,7 +426,9 @@ export function GenerateRitaseModal({
       stop.nama_lokasi = item?.nama_gudang ?? `Gudang #${idLokasi}`;
     } else if (stop.jenis_stop === "implant") {
       const item = implantOptions.find((s) => s.id_implant === idLokasi);
-      stop.nama_lokasi = item?.nama_implant ?? `Implant #${idLokasi}`;
+      const host = resolveImplantHost(item, implantOptions);
+      stop.id_lokasi = host?.id_implant ?? idLokasi;
+      stop.nama_lokasi = host?.nama_implant ?? `Implant #${idLokasi}`;
     } else if (stop.jenis_stop === "seller") {
       const item = masterOptions?.sellers.find((s) => s.id_seller === idLokasi);
       stop.nama_lokasi = item?.nama_seller ?? `Seller #${idLokasi}`;
@@ -811,14 +828,29 @@ export function GenerateRitaseModal({
                                     </option>
                                   ))}
                                 {stop.jenis_stop === "implant" &&
-                                  implantOptions.map((s) => (
-                                    <option
-                                      key={s.id_implant}
-                                      value={s.id_implant}
-                                    >
-                                      {s.nama_implant}
-                                    </option>
-                                  ))}
+                                  implantOptions.map((s) => {
+                                    const host = resolveImplantHost(
+                                      s,
+                                      implantOptions,
+                                    );
+                                    const selectable = isImplantSelectable(s);
+                                    const suffix = !selectable
+                                      ? " (belum ada koordinat)"
+                                      : host && !host.is_pickup_point
+                                        ? ` → ${host.nama_implant}`
+                                        : "";
+
+                                    return (
+                                      <option
+                                        key={s.id_implant}
+                                        value={s.id_implant}
+                                        disabled={!selectable}
+                                      >
+                                        {s.nama_implant}
+                                        {suffix}
+                                      </option>
+                                    );
+                                  })}
                                 {stop.jenis_stop !== "gudang" &&
                                   stop.jenis_stop !== "seller" &&
                                   stop.jenis_stop !== "implant" &&

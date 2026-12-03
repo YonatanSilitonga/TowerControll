@@ -2,6 +2,11 @@
 
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { SearchSelect } from "@/components/jadwal/search-select";
+import {
+  isImplantPickupPoint,
+  isImplantSelectable,
+  resolveImplantHost,
+} from "@/lib/implant-utils";
 import type { AdminRitaseStop } from "@/types/armada";
 import type { MasterOptions } from "@/hooks/use-admin-ritase";
 
@@ -150,13 +155,27 @@ export function StopsEditor({
                 value={stop.id_implant}
                 onChange={(id) => onSelectLocationOption(idx, id)}
                 placeholder="Pilih implant..."
-                options={implantOptions.map((s) => ({
-                  id: s.id_implant,
-                  label: s.nama_implant,
-                  sub: s.kode_implant,
-                  disabled: s.has_coordinate === false,
-                  hint: "Belum ada koordinat",
-                }))}
+                options={implantOptions.map((s) => {
+                  const host = resolveImplantHost(s, implantOptions);
+                  const isHost = isImplantPickupPoint(s);
+                  const selectable = isImplantSelectable(s);
+
+                  return {
+                    id: s.id_implant,
+                    label: s.nama_implant,
+                    sub: s.kode_implant,
+                    disabled: !selectable,
+                    hint: selectable
+                      ? !isHost && host
+                        ? `Diambil di ${host.nama_implant}`
+                        : undefined
+                      : isHost
+                        ? "Belum ada koordinat"
+                        : host
+                          ? `Titik jemput ${host.nama_implant} belum ada koordinat`
+                          : "Titik jemput belum ada koordinat",
+                  };
+                })}
               />
             ) : stop.jenis_stop === "gudang" ? (
               <SearchSelect

@@ -800,7 +800,7 @@ export default function ManifestFotoPage() {
                     )}
                   </div>
 
-                  {/* Right: Driver Info & Muatan Chips */}
+                  {/* Right: Driver Info */}
                   <div className="flex flex-1 flex-col justify-between min-w-0">
                     <div>
                       <h4 className="text-sm font-extrabold text-slate-900 dark:text-white truncate">
@@ -814,28 +814,6 @@ export default function ManifestFotoPage() {
                       </p>
                     </div>
 
-                    {/* Chips: TOTAL KOLI & HIGH VALUE */}
-                    <div className="my-1.5 flex flex-col gap-1.5">
-                      <div className="flex items-center gap-1.5 rounded-lg bg-slate-50 px-2 py-1 text-[10.5px] font-bold text-slate-700 border border-slate-100 dark:bg-slate-800/60 dark:text-slate-300 dark:border-slate-700/50">
-                        <Package className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-                        <span className="text-[10px] uppercase font-bold text-slate-400">
-                          Total Koli
-                        </span>
-                        <span className="ml-auto font-mono text-slate-900 dark:text-white">
-                          {g.totalKoli.toLocaleString("id-ID")}
-                        </span>
-                      </div>
-
-                      <div className="flex items-center gap-1.5 rounded-lg bg-slate-50 px-2 py-1 text-[10.5px] font-bold text-slate-700 border border-slate-100 dark:bg-slate-800/60 dark:text-slate-300 dark:border-slate-700/50">
-                        <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-amber-500" />
-                        <span className="text-[10px] uppercase font-bold text-slate-400">
-                          High Value
-                        </span>
-                        <span className="ml-auto font-mono text-slate-900 dark:text-white">
-                          {g.totalHV.toLocaleString("id-ID")}
-                        </span>
-                      </div>
-                    </div>
                   </div>
                 </div>
 
@@ -886,13 +864,6 @@ export default function ManifestFotoPage() {
                       </div>
                     </div>
 
-                    <div className="flex flex-col items-end gap-1 shrink-0">
-                      <span className="inline-flex items-center gap-1 rounded-lg bg-amber-50 border border-amber-200 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:bg-amber-950/40 dark:border-amber-700/50 dark:text-amber-300">
-                        <Package className="h-3 w-3" />
-                        {g.totalKoli} Koli
-                        {g.totalHV > 0 && <span>· {g.totalHV} HV</span>}
-                      </span>
-                    </div>
                   </div>
 
                   {/* Thumbnail Row Preview (maksimal 4 foto pertama) */}
@@ -984,15 +955,6 @@ export default function ManifestFotoPage() {
                                   },
                                 )}
                               </span>
-                              {((photo.total_koli ?? photo.jumlah_koli ?? 0) > 0 ||
-                                (photo.total_hv ?? photo.jumlah_high_value ?? 0) > 0) && (
-                                <span className="inline-flex items-center gap-0.5">
-                                  <Package className="h-2.5 w-2.5" />
-                                  {(photo.total_koli ?? photo.jumlah_koli ?? 0)} koli{" "}
-                                  {(photo.total_hv ?? photo.jumlah_high_value ?? 0) > 0 &&
-                                    `· ${(photo.total_hv ?? photo.jumlah_high_value ?? 0)} HV`}
-                                </span>
-                              )}
                             </div>
                           </div>
                           <button
@@ -1124,19 +1086,8 @@ export default function ManifestFotoPage() {
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-slate-50/80 px-3.5 py-2 sm:px-4 sm:py-2.5 text-xs dark:border-slate-800 dark:bg-slate-900/80">
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="rounded bg-[#0c1e3a] px-1.5 py-0.5 font-mono text-[10px] font-bold text-white">
-                  {selectedPhoto.kode_ritase}
-                </span>
                 <span className="font-semibold text-slate-600 dark:text-slate-400">
-                  #{selectedPhoto.ritase_ke}
-                </span>
-                <span className="text-slate-300 dark:text-slate-700">·</span>
-                <span className="font-bold text-amber-700 dark:text-amber-400">
-                  📦 {(selectedPhoto.total_koli ?? selectedPhoto.jumlah_koli ?? 0)} Koli
-                  {(selectedPhoto.total_ecer ?? selectedPhoto.jumlah_ecer ?? 0) > 0 &&
-                    ` · ${(selectedPhoto.total_ecer ?? selectedPhoto.jumlah_ecer ?? 0)}E`}
-                  {(selectedPhoto.total_hv ?? selectedPhoto.jumlah_high_value ?? 0) > 0 &&
-                    ` · ${(selectedPhoto.total_hv ?? selectedPhoto.jumlah_high_value ?? 0)}HV`}
+                  Ritase {selectedPhoto.ritase_ke}
                 </span>
               </div>
               <div className="text-[10px] text-slate-400 dark:text-slate-500 font-mono">

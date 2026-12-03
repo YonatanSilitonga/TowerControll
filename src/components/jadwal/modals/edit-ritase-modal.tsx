@@ -5,6 +5,7 @@ import { AlertTriangle, RefreshCw, X, Zap } from "lucide-react";
 import { swal } from "@/lib/swal";
 import { ApiError } from "@/types/api";
 import { useUpdateRitase, type MasterOptions } from "@/hooks/use-admin-ritase";
+import { resolveImplantHost } from "@/lib/implant-utils";
 import type { AdminRitaseItem, AdminRitaseStop } from "@/types/armada";
 import { StopsEditor } from "@/components/jadwal/modals/stops-editor";
 import { MutationError } from "@/components/jadwal/mutation-error";
@@ -170,11 +171,12 @@ export function EditRitaseModal({
         );
         updatedName = found?.nama_seller ?? `Seller #${selectedId}`;
       } else if (currentStop.jenis_stop === "implant") {
-        idImplant = selectedId;
-        const found = implantOptions.find(
+        const selected = implantOptions.find(
           (s) => s.id_implant === selectedId,
         );
-        updatedName = found?.nama_implant ?? `Implant #${selectedId}`;
+        const host = resolveImplantHost(selected, implantOptions);
+        idImplant = host?.id_implant ?? selectedId;
+        updatedName = host?.nama_implant ?? `Implant #${selectedId}`;
       } else if (currentStop.jenis_stop === "gudang") {
         idGudang = selectedId;
         const found = masterOptions?.gudangs.find(

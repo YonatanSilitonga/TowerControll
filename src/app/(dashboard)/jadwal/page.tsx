@@ -11,6 +11,10 @@ import { useDriver } from "@/hooks/use-armada";
 import { useTrackingMap } from "@/hooks/use-tracking";
 import { useAuthStore } from "@/stores/auth-store";
 import { swal } from "@/lib/swal";
+import {
+  isImplantPickupPoint,
+  isImplantSelectable,
+} from "@/lib/implant-utils";
 import { cn } from "@/lib/utils";
 import { ApiError } from "@/types/api";
 import type { AdminRitaseItem } from "@/types/armada";
@@ -115,7 +119,7 @@ export default function JadwalPage() {
 
   const implantOptions = masterOptions?.implant_points ?? [];
   const defaultImplantPoint = implantOptions.find(
-    (s) => s.has_coordinate !== false,
+    (s) => isImplantPickupPoint(s) && isImplantSelectable(s),
   );
 
   const activeDrivers = useMemo(() => {

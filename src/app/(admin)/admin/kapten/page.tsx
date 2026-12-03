@@ -198,6 +198,15 @@ function StatusSelect({ value, onChange }: { value: string; onChange: (v: string
 
 type ImplantOwners = Record<number, { nama: string[]; idTitik: number }>;
 
+function hasImplantCoordinate(implant?: ImplantAdmin): boolean {
+  return (
+    implant?.latitude != null &&
+    implant.longitude != null &&
+    Number.isFinite(implant.latitude) &&
+    Number.isFinite(implant.longitude)
+  );
+}
+
 /* ─────────── IMPLANT MULTI-SELECT ─────────── */
 function ImplantMultiSelect({
   implants,
@@ -260,7 +269,18 @@ function ImplantPointPicker({
   const selectedImplants = implants.filter((s) => selected.includes(s.id_implant));
   if (selectedImplants.length === 0) return null;
   const hostOf = (id: number) => owners[id]?.idTitik ?? (titik[id] || id);
+  const hostOfImplant = (id: number) =>
+    implants.find((h) => h.id_implant === hostOf(id));
+  const hostHasCoordinate = (id: number) =>
+    hasImplantCoordinate(hostOfImplant(id));
   const hosts = new Set(selectedImplants.map((s) => hostOf(s.id_implant)));
+  const hasMissingCoordinateOption = selectedImplants.some(
+    (s) => !hasImplantCoordinate(s),
+  );
+  const hasInvalidHost = selectedImplants.some(
+    (s) => !hostHasCoordinate(s.id_implant),
+  );
+
   return (
     <div className="space-y-2 rounded-lg border border-slate-200 p-3 dark:border-slate-700">
       <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
@@ -268,8 +288,9 @@ function ImplantPointPicker({
       </p>
       {selectedImplants.map((s) => {
         const owner = owners[s.id_implant];
+        const currentHostMissing = !hostHasCoordinate(s.id_implant);
         if (owner) {
-          const hostName = implants.find((h) => h.id_implant === owner.idTitik)?.nama_implant ?? `#${owner.idTitik}`;
+          const hostName = hostOfImplant(s.id_implant)?.nama_implant ?? `#${owner.idTitik}`;
           return (
             <div key={s.id_implant} className="flex flex-wrap items-center gap-2 text-sm">
               <span className="min-w-0 flex-1 truncate">{s.nama_implant}</span>
@@ -277,6 +298,11 @@ function ImplantPointPicker({
               <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-xs text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
                 {hostName}
               </span>
+              {currentHostMissing && (
+                <p className="w-full text-[10px] text-amber-600">
+                  Titik jemput ini belum punya koordinat.
+                </p>
+              )}
             </div>
           );
         }
@@ -287,15 +313,42 @@ function ImplantPointPicker({
             <select
               value={hostOf(s.id_implant)}
               onChange={(e) => onChange(s.id_implant, Number(e.target.value))}
-              className="h-8 rounded-md border border-slate-300 bg-white px-2 text-xs dark:border-slate-600 dark:bg-slate-800"
+              className={cn(
+                "h-8 rounded-md border bg-white px-2 text-xs dark:bg-slate-800",
+                currentHostMissing
+                  ? "border-amber-300 dark:border-amber-700"
+                  : "border-slate-300 dark:border-slate-600",
+              )}
             >
-              {selectedImplants.map((h) => (
-                <option key={h.id_implant} value={h.id_implant}>{h.nama_implant}</option>
-              ))}
+              {selectedImplants.map((h) => {
+                const disabled = !hasImplantCoordinate(h);
+                return (
+                  <option
+                    key={h.id_implant}
+                    value={h.id_implant}
+                    disabled={disabled}
+                    className={disabled ? "text-slate-400" : undefined}
+                  >
+                    {h.nama_implant}
+                    {disabled ? " (belum ada koordinat)" : ""}
+                  </option>
+                );
+              })}
             </select>
+            {currentHostMissing && (
+              <p className="w-full text-[10px] text-amber-600">
+                Titik jemput ini belum punya koordinat.
+              </p>
+            )}
           </div>
         );
       })}
+      {(hasMissingCoordinateOption || hasInvalidHost) && (
+        <p className="text-[10px] leading-relaxed text-slate-400 dark:text-slate-500">
+          Implant tanpa koordinat tidak bisa dipilih sebagai titik penjemputan.
+          Lengkapi koordinatnya di menu Implant.
+        </p>
+      )}
     </div>
   );
 }
@@ -423,7 +476,13 @@ export default function AdminKaptenPage() {
       ids.forEach((id) => { titik[id] = implantOwners[id]?.idTitik || p.implant_titik[id] || id; });
       return { ...p, implant_ids: ids, implant_titik: titik };
     });
-    if (formErrors.implant_ids) setFormErrors((p) => ({ ...p, implant_ids: "" }));
+    if (formErrors.implant_ids || formErrors.implant_titik) {
+      setFormErrors((p) => ({
+        ...p,
+        implant_ids: "",
+        implant_titik: "",
+      }));
+    }
   };
 
   const setImplantTitik = (id: number, host: number) => {
@@ -440,6 +499,9 @@ export default function AdminKaptenPage() {
       }
       return { ...p, implant_titik: titik };
     });
+    if (formErrors.implant_titik) {
+      setFormErrors((p) => ({ ...p, implant_titik: "" }));
+    }
   };
 
   const openCreate = () => {
@@ -488,6 +550,18 @@ export default function AdminKaptenPage() {
     }
     if (form.implant_ids.some((id) => !form.implant_titik[id])) {
       errors.implant_ids = "Titik penjemputan wajib ditentukan untuk setiap implant";
+    }
+    if (!errors.implant_ids) {
+      const invalidTitik = form.implant_ids.find((id) => {
+        const host = implants.find(
+          (imp) => imp.id_implant === form.implant_titik[id],
+        );
+        return !host || !hasImplantCoordinate(host);
+      });
+      if (invalidTitik) {
+        errors.implant_titik =
+          "Titik penjemputan harus implant yang sudah punya koordinat. Lengkapi koordinatnya di menu Implant.";
+      }
     }
     setFormErrors(errors);
     return Object.keys(errors).length === 0;
@@ -788,7 +862,11 @@ export default function AdminKaptenPage() {
                 onChange={setImplantIds}
               />
             </FieldWrapper>
-            <FieldWrapper label="Titik Penjemputan" hint="Implant yang menunjuk ke titik yang sama akan dijemput dalam satu form">
+            <FieldWrapper
+              label="Titik Penjemputan"
+              error={formErrors.implant_titik}
+              hint="Implant yang menunjuk ke titik yang sama akan dijemput dalam satu form"
+            >
               <ImplantPointPicker
                 implants={implants}
                 selected={form.implant_ids}

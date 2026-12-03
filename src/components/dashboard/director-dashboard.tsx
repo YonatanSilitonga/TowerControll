@@ -351,7 +351,8 @@ export function DirectorDashboard() {
     .sort((a, b) => b.awb - a.awb || b.kunjungan - a.kunjungan)
     .slice(0, 5);
 
-  const topImplants = [...data.implants]
+  const topImplants = data.implants
+    .filter((implant) => implant.total_awb > 0)
     .sort((a, b) => b.total_awb - a.total_awb || b.kunjungan - a.kunjungan)
     .slice(0, 5);
 

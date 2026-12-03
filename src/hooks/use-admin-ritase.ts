@@ -28,6 +28,10 @@ export interface MasterOptions {
     nama_implant: string;
     kode_implant: string;
     has_coordinate?: boolean;
+    id_titik_implant?: number;
+    is_titik_penjemputan?: boolean;
+    nama_titik_implant?: string;
+    has_coordinate_titik?: boolean;
   }>;
   gudangs: Array<{ id_gudang: number; nama_gudang: string }>;
   driver_jenis: Array<{ id_driver: number; ritase_ke: number; jenis: string }>;

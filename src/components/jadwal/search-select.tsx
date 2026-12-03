@@ -157,8 +157,13 @@ export function SearchSelect({
                         <span className="block truncate font-medium text-slate-700 dark:text-slate-200">
                           {o.label}
                         </span>
-                        {o.disabled && o.hint && (
-                          <span className="block text-[10px] text-amber-600">
+                        {o.hint && (
+                          <span
+                            className={cn(
+                              "block text-[10px]",
+                              o.disabled ? "text-amber-600" : "text-slate-400",
+                            )}
+                          >
                             {o.hint}
                           </span>
                         )}
