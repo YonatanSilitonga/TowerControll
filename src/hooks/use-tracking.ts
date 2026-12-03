@@ -354,3 +354,45 @@ export function useTrackingHistory(idKendaraan: number | null, tanggal?: string,
     refetchOnReconnect: false,
   });
 }
+
+/** Mutasi khusus developer: selesaikan perjalanan driver pickup yang lupa klik selesai / HP mati. */
+export function useForceFinishDriverPickup() {
+  const token = useAuthStore(tokenSelector);
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (data: { idUser: number; nama_driver: string; plat_nomor?: string; catatan?: string }) =>
+      post<{ message: string }>(
+        `/armada/pickup/${data.idUser}/force-finish`,
+        {
+          nama_driver: data.nama_driver,
+          plat_nomor: data.plat_nomor ?? "",
+          catatan: data.catatan ?? "",
+        },
+        { token }
+      ),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["driver-pickups"] });
+      qc.invalidateQueries({ queryKey: ["tracking-map"] });
+      qc.invalidateQueries({ queryKey: ["driver-pickup-history"] });
+    },
+  });
+}
+
+/** Mutasi khusus developer: selesaikan ritase reguler/gateway yang belum selesai. */
+export function useForceFinishRitase() {
+  const token = useAuthStore(tokenSelector);
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (data: { idRitase: number; catatan?: string }) =>
+      post<{ message: string }>(
+        `/armada/ritase/${data.idRitase}/force-finish`,
+        { catatan: data.catatan ?? "" },
+        { token }
+      ),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["admin-ritase"] });
+      qc.invalidateQueries({ queryKey: ["ritase"] });
+      qc.invalidateQueries({ queryKey: ["tracking-map"] });
+    },
+  });
+}

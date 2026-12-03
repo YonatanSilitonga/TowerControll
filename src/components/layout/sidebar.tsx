@@ -23,6 +23,7 @@ import {
   Truck,
   Users,
   Warehouse,
+  Wrench,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ROLE_MENU, ROLE_LABEL } from "@/lib/constants";
@@ -91,6 +92,7 @@ const NAV: NavItem[] = [
   { label: "Export Excel", href: "/export-excel", icon: FileSpreadsheet, key: "export-excel" },
   { label: "Keterlambatan", href: "/perlu-perhatian", icon: AlertTriangle, key: "perlu-perhatian" },
   { label: "Efektivitas Armada", href: "/efektivitas-armada", icon: Gauge, key: "efektivitas-armada" },
+  { label: "Tindakan", href: "/tindakan", icon: Wrench, key: "tindakan" },
 ];
 
 export const ADMIN_NAV: NavItem[] = [

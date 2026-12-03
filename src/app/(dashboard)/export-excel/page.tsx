@@ -26,6 +26,7 @@ import { useManifestPenjemputan } from "@/hooks/use-manifest-photos";
 import { getRitaseFromLog, RITASE_CONFIG } from "@/lib/ritase";
 import type { DriverPickupLog, RiwayatPenjemputan } from "@/types/armada";
 import { cn } from "@/lib/utils";
+import { swal } from "@/lib/swal";
 
 /* ─────────────────────────────────────────────────────────────────────────────
  * Helpers
@@ -597,6 +598,193 @@ export default function ExportExcelPage() {
     refetchImplan();
   };
 
+  /* ── 6. Logika Ekspor ke Excel (.xls) ── */
+  const handleExportExcel = () => {
+    if (filteredRows.length === 0) {
+      swal.error("Tidak Ada Data", "Tidak ada baris data untuk diekspor pada tanggal atau filter yang dipilih.");
+      return;
+    }
+
+    const tglDisplay = formatDisplayDate(activeDate);
+    const exportTime = new Intl.DateTimeFormat("id-ID", {
+      timeZone: "Asia/Jakarta",
+      dateStyle: "medium",
+      timeStyle: "short",
+    }).format(new Date());
+
+    const totalAwb = filteredRows.reduce((s, r) => s + r.awb, 0);
+    const totalKoliJkt = filteredRows.reduce((s, r) => s + r.koliJkt, 0);
+    const totalKoliSeg = filteredRows.reduce((s, r) => s + r.koliSeg, 0);
+    const totalKoliBtn = filteredRows.reduce((s, r) => s + r.koliBtn, 0);
+    const sumKoli = totalKoliJkt + totalKoliSeg + totalKoliBtn;
+
+    const totalEcerJkt = filteredRows.reduce((s, r) => s + r.ecerJkt, 0);
+    const totalEcerSeg = filteredRows.reduce((s, r) => s + r.ecerSeg, 0);
+    const totalEcerBtn = filteredRows.reduce((s, r) => s + r.ecerBtn, 0);
+    const sumEcer = totalEcerJkt + totalEcerSeg + totalEcerBtn;
+
+    const totalHv = filteredRows.reduce((s, r) => s + r.highValue, 0);
+
+    const rowsHtml = filteredRows
+      .map(
+        (r, idx) => `
+        <tr style="background:${idx % 2 === 0 ? '#ffffff' : '#f8fafc'};">
+          <td style="text-align:center;padding:6px;border:1px solid #cbd5e1;">${idx + 1}</td>
+          <td style="text-align:center;padding:6px;border:1px solid #cbd5e1;font-family:monospace;font-weight:bold;">${formatWIBTime(r.timestamp)}</td>
+          <td style="text-align:center;padding:6px;border:1px solid #cbd5e1;">${r.sourceType === "pickup" ? "Pickup Driver" : "Implan (Kapten)"}</td>
+          <td style="padding:6px 10px;border:1px solid #cbd5e1;font-weight:bold;color:#0f172a;">${r.lokasi}</td>
+          <td style="padding:6px 10px;border:1px solid #cbd5e1;">${r.driverOrPetugas}</td>
+          <td style="padding:6px 8px;border:1px solid #cbd5e1;text-align:center;">${r.platOrCode || "-"}</td>
+          <td style="text-align:right;padding:6px 10px;border:1px solid #cbd5e1;font-weight:bold;color:#1e3a8a;">${r.awb > 0 ? r.awb : 0}</td>
+          <td style="text-align:center;padding:6px;border:1px solid #cbd5e1;color:#1e40af;">${r.koliJkt > 0 ? r.koliJkt : 0}</td>
+          <td style="text-align:center;padding:6px;border:1px solid #cbd5e1;color:#1e40af;">${r.koliSeg > 0 ? r.koliSeg : 0}</td>
+          <td style="text-align:center;padding:6px;border:1px solid #cbd5e1;color:#1e40af;">${r.koliBtn > 0 ? r.koliBtn : 0}</td>
+          <td style="text-align:center;padding:6px;border:1px solid #cbd5e1;color:#065f46;">${r.ecerJkt > 0 ? r.ecerJkt : 0}</td>
+          <td style="text-align:center;padding:6px;border:1px solid #cbd5e1;color:#065f46;">${r.ecerSeg > 0 ? r.ecerSeg : 0}</td>
+          <td style="text-align:center;padding:6px;border:1px solid #cbd5e1;color:#065f46;">${r.ecerBtn > 0 ? r.ecerBtn : 0}</td>
+          <td style="text-align:center;padding:6px;border:1px solid #cbd5e1;font-weight:bold;color:${r.highValue > 0 ? '#b45309' : '#94a3b8'};">${r.highValue > 0 ? r.highValue : 0}</td>
+          <td style="text-align:center;padding:6px;border:1px solid #cbd5e1;">Ritase ${r.ritase}</td>
+          <td style="text-align:center;padding:6px;border:1px solid #cbd5e1;">${r.status}</td>
+        </tr>`
+      )
+      .join("");
+
+    const excelTemplate = `
+      <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+      <head>
+        <meta charset="utf-8"/>
+        <!--[if gte mso 9]>
+        <xml>
+          <x:ExcelWorkbook>
+            <x:ExcelWorksheets>
+              <x:ExcelWorksheet>
+                <x:Name>Rekap Operasional</x:Name>
+                <x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions>
+              </x:ExcelWorksheet>
+            </x:ExcelWorksheets>
+          </x:ExcelWorkbook>
+        </xml>
+        <![endif]-->
+        <style>
+          th { font-family: Calibri, sans-serif; }
+          td { font-family: Calibri, sans-serif; font-size: 11pt; }
+        </style>
+      </head>
+      <body>
+        <table border="0" style="margin-bottom:12px;">
+          <tr>
+            <td colspan="16" style="font-size:16pt;font-weight:bold;color:#0c1e3a;text-align:center;padding:8px 0;">
+              PT SENTRAL LOGISTIK BERSAMA - TOWER CONTROL
+            </td>
+          </tr>
+          <tr>
+            <td colspan="16" style="font-size:12pt;font-weight:bold;color:#334155;text-align:center;">
+              REKAPITULASI DATA OPERASIONAL (PICKUP TOKO & IMPLAN KAPTEN)
+            </td>
+          </tr>
+          <tr>
+            <td colspan="16" style="font-size:10pt;color:#64748b;text-align:center;padding-bottom:10px;">
+              Tanggal: <strong>${tglDisplay}</strong> | Diekspor pada: ${exportTime} WIB
+            </td>
+          </tr>
+        </table>
+
+        <!-- Ringkasan KPI -->
+        <table border="1" style="border-collapse:collapse;margin-bottom:15px;">
+          <tr style="background:#f1f5f9;font-weight:bold;font-size:10pt;">
+            <td style="padding:6px 10px;background:#e2e8f0;">Total Transaksi</td>
+            <td style="padding:6px 10px;background:#dbeafe;">Total AWB</td>
+            <td style="padding:6px 10px;background:#ede9fe;">Total Koli</td>
+            <td style="padding:6px 10px;background:#ede9fe;">Koli JKT</td>
+            <td style="padding:6px 10px;background:#ede9fe;">Koli SEG</td>
+            <td style="padding:6px 10px;background:#ede9fe;">Koli BTN</td>
+            <td style="padding:6px 10px;background:#dcfce7;">Total Ecer</td>
+            <td style="padding:6px 10px;background:#dcfce7;">Ecer JKT</td>
+            <td style="padding:6px 10px;background:#dcfce7;">Ecer SEG</td>
+            <td style="padding:6px 10px;background:#dcfce7;">Ecer BTN</td>
+            <td style="padding:6px 10px;background:#fef3c7;">Total HV</td>
+          </tr>
+          <tr style="text-align:center;font-weight:bold;">
+            <td style="padding:6px 10px;">${filteredRows.length} Baris</td>
+            <td style="padding:6px 10px;color:#2563eb;">${totalAwb.toLocaleString("id-ID")}</td>
+            <td style="padding:6px 10px;color:#6d28d9;">${sumKoli.toLocaleString("id-ID")}</td>
+            <td style="padding:6px 10px;">${totalKoliJkt}</td>
+            <td style="padding:6px 10px;">${totalKoliSeg}</td>
+            <td style="padding:6px 10px;">${totalKoliBtn}</td>
+            <td style="padding:6px 10px;color:#15803d;">${sumEcer.toLocaleString("id-ID")}</td>
+            <td style="padding:6px 10px;">${totalEcerJkt}</td>
+            <td style="padding:6px 10px;">${totalEcerSeg}</td>
+            <td style="padding:6px 10px;">${totalEcerBtn}</td>
+            <td style="padding:6px 10px;color:#b45309;">${totalHv}</td>
+          </tr>
+        </table>
+
+        <!-- Tabel Utama -->
+        <table border="1" style="border-collapse:collapse;">
+          <thead>
+            <tr style="background:#0c1e3a;color:#ffffff;font-size:11pt;">
+              <th rowspan="2" style="padding:8px 6px;border:1px solid #475569;">#</th>
+              <th rowspan="2" style="padding:8px;border:1px solid #475569;">Jam (WIB)</th>
+              <th rowspan="2" style="padding:8px;border:1px solid #475569;">Kategori</th>
+              <th rowspan="2" style="padding:8px 12px;border:1px solid #475569;">Toko / Lokasi</th>
+              <th rowspan="2" style="padding:8px 12px;border:1px solid #475569;">Driver / Petugas</th>
+              <th rowspan="2" style="padding:8px 10px;border:1px solid #475569;">Plat / Kode</th>
+              <th rowspan="2" style="padding:8px 10px;border:1px solid #475569;">Jumlah AWB</th>
+              <th colspan="3" style="padding:6px;border:1px solid #475569;background:#1e1b4b;text-align:center;">MUATAN KOLI</th>
+              <th colspan="3" style="padding:6px;border:1px solid #475569;background:#064e3b;text-align:center;">MUATAN ECER</th>
+              <th rowspan="2" style="padding:8px;border:1px solid #475569;">High Value (HV)</th>
+              <th rowspan="2" style="padding:8px;border:1px solid #475569;">Ritase</th>
+              <th rowspan="2" style="padding:8px;border:1px solid #475569;">Status</th>
+            </tr>
+            <tr style="background:#0f274a;color:#ffffff;font-size:10pt;">
+              <th style="padding:6px;border:1px solid #475569;background:#2e1065;text-align:center;">JKT</th>
+              <th style="padding:6px;border:1px solid #475569;background:#2e1065;text-align:center;">SEG</th>
+              <th style="padding:6px;border:1px solid #475569;background:#2e1065;text-align:center;">BTN</th>
+              <th style="padding:6px;border:1px solid #475569;background:#065f46;text-align:center;">JKT</th>
+              <th style="padding:6px;border:1px solid #475569;background:#065f46;text-align:center;">SEG</th>
+              <th style="padding:6px;border:1px solid #475569;background:#065f46;text-align:center;">BTN</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rowsHtml}
+          </tbody>
+          <tfoot>
+            <tr style="background:#f1f5f9;font-weight:bold;border-top:2px solid #0c1e3a;">
+              <td colspan="6" style="padding:8px 12px;text-align:right;border:1px solid #cbd5e1;">TOTAL KESELURUHAN:</td>
+              <td style="padding:8px;text-align:right;border:1px solid #cbd5e1;color:#2563eb;">${totalAwb.toLocaleString("id-ID")}</td>
+              <td style="padding:8px;text-align:center;border:1px solid #cbd5e1;color:#6d28d9;">${totalKoliJkt}</td>
+              <td style="padding:8px;text-align:center;border:1px solid #cbd5e1;color:#6d28d9;">${totalKoliSeg}</td>
+              <td style="padding:8px;text-align:center;border:1px solid #cbd5e1;color:#6d28d9;">${totalKoliBtn}</td>
+              <td style="padding:8px;text-align:center;border:1px solid #cbd5e1;color:#15803d;">${totalEcerJkt}</td>
+              <td style="padding:8px;text-align:center;border:1px solid #cbd5e1;color:#15803d;">${totalEcerSeg}</td>
+              <td style="padding:8px;text-align:center;border:1px solid #cbd5e1;color:#15803d;">${totalEcerBtn}</td>
+              <td style="padding:8px;text-align:center;border:1px solid #cbd5e1;color:#b45309;">${totalHv}</td>
+              <td colspan="2" style="padding:8px;text-align:center;border:1px solid #cbd5e1;color:#64748b;">${filteredRows.length} Transaksi</td>
+            </tr>
+          </tfoot>
+        </table>
+      </body>
+      </html>
+    `;
+
+    const blob = new Blob(["\uFEFF" + excelTemplate], {
+      type: "application/vnd.ms-excel;charset=utf-8;",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `Rekap_Operasional_${activeDate}.xls`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+
+    swal.success(
+      "Berhasil Diekspor",
+      `Sebanyak ${filteredRows.length} data operasional tanggal ${activeDate} berhasil diunduh ke Excel (.xls).`
+    );
+  };
+
   return (
     <div className="space-y-5">
       {/* ── Page Header ── */}
@@ -606,11 +794,12 @@ export default function ExportExcelPage() {
         crumbs={[{ label: "Export Excel" }]}
         actions={
           <button
-            disabled
-            className="inline-flex cursor-not-allowed items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-semibold text-emerald-600 opacity-60 shadow-sm"
+            onClick={handleExportExcel}
+            disabled={filteredRows.length === 0}
+            className="inline-flex items-center gap-2 rounded-lg border border-emerald-300 bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700 active:scale-[0.98] transition-all disabled:cursor-not-allowed disabled:opacity-40"
           >
             <FileSpreadsheet className="h-4 w-4" />
-            Ekspor Excel
+            <span>Ekspor Excel ({filteredRows.length})</span>
           </button>
         }
       />
@@ -776,6 +965,16 @@ export default function ExportExcelPage() {
             )}
           </div>
           <div className="flex items-center gap-3 text-xs text-slate-500">
+            <button
+              onClick={handleExportExcel}
+              disabled={filteredRows.length === 0}
+              className="inline-flex items-center gap-1.5 rounded-md border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 hover:text-emerald-800 transition-colors disabled:cursor-not-allowed disabled:opacity-40"
+              title="Unduh laporan Excel (.xls) terformat lengkap"
+            >
+              <FileSpreadsheet className="h-3.5 w-3.5" />
+              <span>Ekspor Excel (.xls)</span>
+            </button>
+            <span className="hidden text-slate-300 sm:inline">•</span>
             <button
               onClick={() => setSortAsc(!sortAsc)}
               className="inline-flex items-center gap-1 font-medium text-slate-600 hover:text-slate-900 transition-colors"

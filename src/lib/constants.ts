@@ -56,7 +56,7 @@ export const ROLE_MENU: Record<UserRole, string[]> = {
     "implan", "dropper", "implan-dilayani", "seller-dilayani", "dropper-dilayani", "driver-rute",
     "riwayat-pickup", "riwayat-dropper", "jadwal", "manifest-foto",
     "section-armada", "section-muatan",
-    "export-excel",
+    "export-excel", "tindakan",
   ],
   tower_control: [
     "dashboard", "utilisasi-muatan", "armada-live-map",
