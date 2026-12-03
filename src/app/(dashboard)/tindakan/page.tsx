@@ -22,6 +22,7 @@ import {
   useDriverPickups,
   useForceFinishDriverPickup,
   useForceFinishRitase,
+  useTrackingMap,
 } from "@/hooks/use-tracking";
 import { todayWIB } from "@/lib/day-category";
 import { cn, formatNumber } from "@/lib/utils";
@@ -58,6 +59,8 @@ export default function TindakanDeveloperPage() {
     refetch: refetchPickups,
   } = useDriverPickups();
 
+  const { data: trackingMap, refetch: refetchTrackingMap } = useTrackingMap();
+
   const {
     data: ritases,
     isLoading: loadingRitases,
@@ -68,14 +71,32 @@ export default function TindakanDeveloperPage() {
   const forceFinishPickup = useForceFinishDriverPickup();
   const forceFinishRitase = useForceFinishRitase();
 
+  const mapPickupAnomalyNames = useMemo(() => {
+    const names = new Set<string>();
+    for (const v of trackingMap?.vehicles ?? []) {
+      const s = (v.status || "").toLowerCase();
+      if (
+        v.role_driver === "driver_pickup" &&
+        s !== "selesai" &&
+        s !== "standby" &&
+        s !== "sampai_gudang" &&
+        s !== "sampai di gudang"
+      ) {
+        if (v.nama_driver) names.add(v.nama_driver.trim().toLowerCase());
+      }
+    }
+    return names;
+  }, [trackingMap]);
+
   const activePickups = useMemo(() => {
     if (!pickups) return [];
     if (showAllPickup) return pickups;
     return pickups.filter((p) => {
       const s = (p.status || "").toLowerCase();
-      return s !== "selesai" && s !== "standby";
+      const isAnomaliMap = mapPickupAnomalyNames.has((p.nama_driver || "").trim().toLowerCase());
+      return (s !== "selesai" && s !== "standby") || p.jumlah_barang > 0 || isAnomaliMap;
     });
-  }, [pickups, showAllPickup]);
+  }, [pickups, showAllPickup, mapPickupAnomalyNames]);
 
   const unfinishedRitases = useMemo(() => {
     if (!ritases) return [];
@@ -180,7 +201,11 @@ export default function TindakanDeveloperPage() {
             <Package className="h-3.5 w-3.5 text-blue-600" />
             <span>Driver Pickup</span>
             <span className="rounded-full bg-blue-100 px-1.5 py-0.5 text-[10px] text-blue-700">
-              {pickups?.filter((p) => !["selesai", "standby"].includes((p.status || "").toLowerCase())).length ?? 0}
+              {pickups?.filter((p) => {
+                const s = (p.status || "").toLowerCase();
+                const isAnomaliMap = mapPickupAnomalyNames.has((p.nama_driver || "").trim().toLowerCase());
+                return (s !== "selesai" && s !== "standby") || p.jumlah_barang > 0 || isAnomaliMap;
+              }).length ?? 0}
             </span>
           </button>
           <button
@@ -214,7 +239,10 @@ export default function TindakanDeveloperPage() {
             </label>
             <button
               type="button"
-              onClick={() => refetchPickups()}
+              onClick={() => {
+                refetchPickups();
+                refetchTrackingMap();
+              }}
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
             >
               <RefreshCw className={cn("h-3.5 w-3.5", fetchingPickups && "animate-spin")} />
