@@ -132,22 +132,22 @@ export function FleetEffectivenessCard({ selectedDate }: { selectedDate: string 
                 </p>
               </div>
 
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
                 {STATUS_ORDER.map((status) => (
                   <div
                     key={status}
                     className={cn(
-                      "rounded-lg px-2.5 py-2 ring-1",
+                      "min-w-0 rounded-lg px-2 py-2 ring-1 sm:px-2.5",
                       STATUS_TONE[status]
                     )}
                   >
-                    <p className="text-[9px] font-bold uppercase tracking-wider">
+                    <p className="truncate text-[9px] font-bold uppercase tracking-wider">
                       {STATUS_LABEL[status]}
                     </p>
-                    <p className="mt-0.5 text-xl font-bold tabular-nums">
+                    <p className="mt-0.5 text-lg font-bold tabular-nums sm:text-xl">
                       {formatNumber(data.status_count[status] ?? 0)}
                     </p>
-                    <p className="text-[9px] opacity-70">kendaraan</p>
+                    <p className="truncate text-[9px] opacity-70">kendaraan</p>
                   </div>
                 ))}
               </div>

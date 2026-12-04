@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { FleetEffectivenessCard } from "@/components/dashboard/fleet-effectiveness-card";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { DateFilterActions } from "@/components/ui/date-toolbar";
 import { InfoTip } from "@/components/ui/info-tip";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -184,12 +185,12 @@ function MiniStat({
   icon?: LucideIcon;
 }) {
   return (
-    <div className="min-w-0 rounded-md border border-slate-100 bg-slate-50 px-2 py-1.5">
+    <div className="min-w-0 rounded-md border border-slate-100 bg-slate-50 px-1.5 py-1.5 sm:px-2">
       <div className="flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider text-slate-400">
         {Icon && <Icon className="h-3 w-3 shrink-0" />}
         <span className="truncate">{label}</span>
       </div>
-      <p className="mt-0.5 truncate text-xs font-bold tabular-nums text-slate-800">{value}</p>
+      <p className="mt-0.5 truncate text-[11px] font-bold tabular-nums text-slate-800 sm:text-xs">{value}</p>
       {hint && <p className="truncate text-[9px] text-slate-400">{hint}</p>}
     </div>
   );
@@ -226,7 +227,7 @@ function AttentionDriverRow({ item }: { item: GatewayAlertItem }) {
           )}
         />
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1 sm:gap-1.5">
             <p className="truncate text-[11px] font-bold text-slate-900">{item.namaDriver}</p>
             <span className="shrink-0 rounded bg-white/80 px-1 py-0.5 font-mono text-[9px] font-semibold text-slate-600 ring-1 ring-slate-200">
               {item.nopol}
@@ -253,21 +254,21 @@ function AttentionDriverRow({ item }: { item: GatewayAlertItem }) {
             {label}
           </p>
         </div>
-        <div className="flex shrink-0 items-center gap-1">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-1">
           {item.waUrl ? (
             <a
               href={item.waUrl}
               target="_blank"
               rel="noopener noreferrer"
               title={`Hubungi ${item.namaDriver}`}
-              className="rounded-md bg-emerald-600 p-1.5 text-white transition-colors hover:bg-emerald-700"
+              className="rounded-md bg-emerald-600 p-2 text-white transition-colors hover:bg-emerald-700 sm:p-1.5"
             >
               <MessageCircle className="h-3.5 w-3.5" />
             </a>
           ) : (
             <span
               title="Nomor HP tidak tersedia"
-              className="rounded-md bg-slate-100 p-1.5 text-slate-400"
+              className="rounded-md bg-slate-100 p-2 text-slate-400 sm:p-1.5"
             >
               <MessageCircle className="h-3.5 w-3.5" />
             </span>
@@ -276,7 +277,7 @@ function AttentionDriverRow({ item }: { item: GatewayAlertItem }) {
             <Link
               href={`/armada/live-map?kendaraan=${item.idKendaraan}`}
               title="Pantau di peta"
-              className="rounded-md border border-slate-200 bg-white p-1.5 text-blue-600 transition-colors hover:bg-blue-50"
+              className="rounded-md border border-slate-200 bg-white p-2 text-blue-600 transition-colors hover:bg-blue-50 sm:p-1.5"
             >
               <MapPin className="h-3.5 w-3.5" />
             </Link>
@@ -378,19 +379,12 @@ export function DirectorDashboard() {
           </p>
         </div>
 
-        <div className="flex shrink-0 items-center gap-2">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-            Tanggal
-          </span>
-          <input
-            type="date"
-            value={selectedDate}
-            max={today}
-            onChange={(event) => setSelectedDate(event.target.value || today)}
-            aria-label="Pilih tanggal dashboard"
-            className="h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-[11px] font-semibold text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0c1e3a]/20 sm:h-8"
-          />
-        </div>
+        <DateFilterActions
+          value={selectedDate}
+          onChange={setSelectedDate}
+          max={today}
+          ariaLabel="Pilih tanggal dashboard"
+        />
       </div>
 
       {data.error && (
@@ -531,10 +525,10 @@ export function DirectorDashboard() {
 
       <Card className="order-3 flex min-h-0 flex-col overflow-hidden rounded-xl border-slate-200 shadow-sm">
         <CardHeader className="flex flex-col gap-2 px-3.5 pb-2 pt-3.5">
-          <div className="flex items-start justify-between gap-2">
+          <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="min-w-0">
               <CardTitle className="flex items-center gap-1.5 text-sm font-bold text-slate-900">
-                <AlertTriangle className="h-4 w-4 text-amber-500" />
+                <AlertTriangle className="h-4 w-4 shrink-0 text-amber-500" />
                 Keterlambatan
                 <InfoTip
                   text="Driver yang mendekati atau melewati batas waktu tiba di gateway pada tanggal terpilih. Pilih tanggal di header untuk melihat tanggal lain."
@@ -549,7 +543,7 @@ export function DirectorDashboard() {
               {attention.items.length > 0 && (
                 <span
                   className={cn(
-                    "rounded-full px-2 py-0.5 text-[9px] font-bold",
+                    "whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-bold tabular-nums",
                     attention.hasCritical
                       ? "bg-rose-100 text-rose-700"
                       : "bg-amber-100 text-amber-700"
@@ -560,10 +554,10 @@ export function DirectorDashboard() {
               )}
               <Link
                 href={`/perlu-perhatian?tanggal=${attention.selectedDate}`}
-                className="inline-flex items-center gap-0.5 rounded-md border border-slate-200 bg-white px-2 py-1 text-[10px] font-semibold text-slate-600 transition-colors hover:bg-slate-50"
+                className="inline-flex items-center gap-0.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 shadow-2xs transition-colors hover:bg-slate-50 hover:text-slate-900"
               >
                 Lihat detail
-                <ChevronRight className="h-3 w-3" />
+                <ChevronRight className="h-3.5 w-3.5" />
               </Link>
             </div>
           </div>

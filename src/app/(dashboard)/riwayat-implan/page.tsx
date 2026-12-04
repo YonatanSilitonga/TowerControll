@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   Calendar,
@@ -217,6 +217,7 @@ function RiwayatImplanContent() {
   const [search, setSearch] = useState("");
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [viewer, setViewer] = useState<PhotoViewer | null>(null);
+  const customDateInputRef = useRef<HTMLInputElement>(null);
 
   const filter = useMemo(
     () => ({
@@ -501,7 +502,7 @@ function RiwayatImplanContent() {
   };
 
   return (
-    <div className="space-y-6 pb-16">
+    <div className="space-y-4 sm:space-y-5 pb-16">
       <PageHeader
         title="Riwayat Implan"
         description="Laporan muatan, serah terima, dan foto dari kapten implant."
@@ -511,7 +512,7 @@ function RiwayatImplanContent() {
             type="button"
             onClick={refetch}
             disabled={fetching}
-            className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-sm transition-all hover:bg-slate-50 disabled:opacity-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+            className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-xs transition-all hover:bg-slate-50 disabled:opacity-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
           >
             <RefreshCw
               className={cn("h-3.5 w-3.5", fetching && "animate-spin")}
@@ -521,7 +522,7 @@ function RiwayatImplanContent() {
         }
       />
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-6">
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-6">
         <StatCard label="Laporan" value={number(stats.reports)} />
         <StatCard label="AWB" value={number(stats.input.awb)} tone="blue" />
         <StatCard label="Koli" value={number(stats.input.koli)} tone="amber" />
@@ -530,63 +531,117 @@ function RiwayatImplanContent() {
         <StatCard label="Foto" value={number(stats.photos)} tone="emerald" />
       </div>
 
-      <Card className="border-slate-200 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900">
-        <CardContent className="space-y-3 p-3.5">
-          <div className="flex flex-wrap items-center justify-between gap-2.5">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="mr-1 inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 dark:text-slate-400">
-                <Calendar className="h-3.5 w-3.5" />
-                Tanggal
-              </span>
-              <DateButton
-                active={selectedDate === today}
-                onClick={() => setSelectedDate(today)}
-              >
-                Hari ini
-              </DateButton>
-              <DateButton
-                active={selectedDate === yesterday}
-                onClick={() => setSelectedDate(yesterday)}
-              >
-                Kemarin
-              </DateButton>
-              <DateButton
-                active={selectedDate === "all"}
-                onClick={() => setSelectedDate("all")}
-              >
-                Semua
-              </DateButton>
-              <div className="relative inline-flex items-center">
-                <span
+      <Card className="rounded-xl border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <CardContent className="space-y-2.5 sm:space-y-3 p-3 sm:p-3.5">
+          {/* Baris 1: Filter Tanggal (Kiri) & Filter Ritase (Kanan) */}
+          <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
+            {/* Filter Tanggal */}
+            <div className="flex flex-col gap-1.5 md:flex-row md:items-center md:gap-2">
+              <div className="flex items-center justify-between gap-2 md:hidden">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  <Calendar className="h-3.5 w-3.5 text-slate-400" />
+                  Tanggal
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-md border border-slate-200/80 bg-slate-50 px-2 py-0.5 text-[10px] font-semibold text-slate-600 dark:border-slate-800 dark:bg-slate-800/60 dark:text-slate-300">
+                  <Clock className="h-3 w-3 text-slate-400" />
+                  <span className="truncate">{displayDate(selectedDate)}</span>
+                </span>
+              </div>
+
+              <div className="grid w-full grid-cols-4 items-center gap-1 rounded-lg bg-slate-100 p-1 text-xs dark:bg-slate-800 md:flex md:w-auto">
+                <span className="hidden items-center gap-1 px-1.5 text-[11px] font-bold text-slate-400 md:inline-flex">
+                  <Calendar className="h-3 w-3" />
+                  Tanggal:
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setSelectedDate(today)}
                   className={cn(
-                    "pointer-events-none inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-semibold shadow-2xs",
-                    isCustomDate
-                      ? "border-amber-400 bg-amber-50 text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-300"
-                      : "border-slate-200 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300",
+                    "rounded-md px-2 py-1.5 md:px-2.5 md:py-1 text-[11px] md:text-xs font-semibold whitespace-nowrap text-center transition-all",
+                    selectedDate === today
+                      ? "bg-[#0c1e3a] text-white shadow-xs font-bold dark:bg-white dark:text-slate-900"
+                      : "text-slate-600 hover:bg-white/70 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-700"
                   )}
                 >
-                  <Calendar className="h-3.5 w-3.5" />
-                  {isCustomDate
-                    ? displayDate(selectedDate)
-                    : "Pilih tanggal"}
-                </span>
-                <input
-                  type="date"
-                  value={selectedDate === "all" ? "" : selectedDate}
-                  max={today}
-                  onChange={(event) => {
-                    if (event.target.value) setSelectedDate(event.target.value);
+                  Hari Ini
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedDate(yesterday)}
+                  className={cn(
+                    "rounded-md px-2 py-1.5 md:px-2.5 md:py-1 text-[11px] md:text-xs font-semibold whitespace-nowrap text-center transition-all",
+                    selectedDate === yesterday
+                      ? "bg-[#0c1e3a] text-white shadow-xs font-bold dark:bg-white dark:text-slate-900"
+                      : "text-slate-600 hover:bg-white/70 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-700"
+                  )}
+                >
+                  Kemarin
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedDate("all")}
+                  className={cn(
+                    "rounded-md px-2 py-1.5 md:px-2.5 md:py-1 text-[11px] md:text-xs font-semibold whitespace-nowrap text-center transition-all",
+                    selectedDate === "all"
+                      ? "bg-[#0c1e3a] text-white shadow-xs font-bold dark:bg-white dark:text-slate-900"
+                      : "text-slate-600 hover:bg-white/70 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-700"
+                  )}
+                >
+                  Semua
+                </button>
+
+                {/* Pilih Tanggal Kustom */}
+                <div
+                  onClick={() => {
+                    const el = customDateInputRef.current;
+                    if (!el) return;
+                    try {
+                      if ("showPicker" in HTMLInputElement.prototype) {
+                        el.showPicker();
+                      } else {
+                        el.focus();
+                      }
+                    } catch {
+                      el.focus();
+                    }
                   }}
-                  className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-                  title="Pilih tanggal"
-                />
+                  className={cn(
+                    "relative flex cursor-pointer items-center justify-center gap-1 rounded-md px-2 py-1.5 md:px-2.5 md:py-1 text-[11px] md:text-xs font-semibold whitespace-nowrap transition-all",
+                    isCustomDate
+                      ? "bg-[#0c1e3a] text-white shadow-xs font-bold dark:bg-white dark:text-slate-900"
+                      : "text-slate-600 hover:bg-white/70 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-700"
+                  )}
+                >
+                  <Calendar
+                    className={cn(
+                      "h-3 w-3 shrink-0 md:h-3.5 md:w-3.5",
+                      isCustomDate ? "text-white/80 dark:text-slate-700" : "text-slate-400"
+                    )}
+                  />
+                  <span className="truncate">
+                    {isCustomDate ? displayDate(selectedDate) : "Tanggal"}
+                  </span>
+                  <input
+                    ref={customDateInputRef}
+                    type="date"
+                    value={selectedDate === "all" ? "" : selectedDate}
+                    max={today}
+                    onChange={(event) => {
+                      if (event.target.value) setSelectedDate(event.target.value);
+                    }}
+                    className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                    title="Pilih tanggal kustom"
+                    aria-label="Pilih tanggal kustom"
+                  />
+                </div>
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="mr-1 inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 dark:text-slate-400">
-                <Truck className="h-3.5 w-3.5" />
-                Ritase
+            {/* Filter Ritase */}
+            <div className="grid w-full grid-cols-3 items-center gap-1 rounded-lg bg-slate-100 p-1 text-xs dark:bg-slate-800 md:flex md:w-auto">
+              <span className="hidden items-center gap-1 px-1.5 text-[11px] font-bold text-slate-400 md:inline-flex">
+                <Truck className="h-3 w-3" />
+                Ritase:
               </span>
               {RITASE_OPTIONS.map((value) => (
                 <button
@@ -594,10 +649,10 @@ function RiwayatImplanContent() {
                   type="button"
                   onClick={() => setRitaseKe(value)}
                   className={cn(
-                    "rounded-lg px-3 py-1.5 text-xs font-bold transition-all",
+                    "rounded-md px-2.5 py-1.5 md:py-1 text-[11px] md:text-xs font-semibold whitespace-nowrap text-center transition-all",
                     ritaseKe === value
-                      ? "bg-[#0c1e3a] text-white shadow-sm dark:bg-white dark:text-slate-900"
-                      : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700",
+                      ? "bg-white text-slate-900 shadow-xs font-bold dark:bg-slate-900 dark:text-white"
+                      : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
                   )}
                 >
                   Rit {value}
@@ -606,14 +661,17 @@ function RiwayatImplanContent() {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-2.5 dark:border-slate-800">
-            <div className="relative min-w-[200px] flex-1">
+          <div className="h-px bg-slate-100 dark:bg-slate-800" />
+
+          {/* Baris 2: Pencarian & Aksi Buka/Tutup Semua */}
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div className="relative min-w-0 flex-1">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
               <input
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="Cari implant, kapten, driver, atau kode ritase..."
-                className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50/60 pl-9 pr-8 text-xs text-slate-800 outline-none transition-colors placeholder:text-slate-400 focus:border-[#0c1e3a] focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50/60 pl-9 pr-8 text-xs text-slate-800 outline-none transition-colors placeholder:text-slate-400 focus:border-[#0c1e3a] focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-white"
               />
               {search && (
                 <button
@@ -621,26 +679,29 @@ function RiwayatImplanContent() {
                   onClick={() => setSearch("")}
                   className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-slate-400 hover:bg-slate-200 hover:text-slate-600 dark:hover:bg-slate-700"
                   title="Hapus pencarian"
+                  aria-label="Hapus pencarian"
                 >
                   <X className="h-3 w-3" />
                 </button>
               )}
             </div>
-            <button
-              type="button"
-              onClick={expandAll}
-              className="text-xs font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white"
-            >
-              Buka Semua
-            </button>
-            <span className="text-slate-300 dark:text-slate-600">·</span>
-            <button
-              type="button"
-              onClick={collapseAll}
-              className="text-xs font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white"
-            >
-              Tutup Semua
-            </button>
+            <div className="flex items-center justify-end gap-1.5 shrink-0 text-[11px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400">
+              <button
+                type="button"
+                onClick={expandAll}
+                className="hover:text-slate-800 dark:hover:text-white transition-colors"
+              >
+                Buka Semua
+              </button>
+              <span className="text-slate-300 dark:text-slate-600">·</span>
+              <button
+                type="button"
+                onClick={collapseAll}
+                className="hover:text-slate-800 dark:hover:text-white transition-colors"
+              >
+                Tutup Semua
+              </button>
+            </div>
           </div>
         </CardContent>
       </Card>
@@ -742,31 +803,6 @@ function StatCard({
       </p>
       <p className="mt-1 text-2xl font-black tabular-nums">{value}</p>
     </div>
-  );
-}
-
-function DateButton({
-  active,
-  onClick,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={cn(
-        "rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors",
-        active
-          ? "bg-slate-900 text-white shadow-2xs dark:bg-white dark:text-slate-900"
-          : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700",
-      )}
-    >
-      {children}
-    </button>
   );
 }
 

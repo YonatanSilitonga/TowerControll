@@ -247,6 +247,7 @@ export function useRitaseGatewayAlerts({
   const {
     data: ritases,
     isLoading,
+    isFetching,
     isError,
     error,
     refetch,
@@ -289,6 +290,7 @@ export function useRitaseGatewayAlerts({
   return {
     items,
     isLoading,
+    isFetching,
     isError,
     error,
     refetch,

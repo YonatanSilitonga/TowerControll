@@ -72,13 +72,13 @@ export function WeeklyMatrix({ groups, onDrill }: Props) {
             <table className="min-w-full text-sm">
               <thead>
                 <tr className="border-b text-left text-[11px] uppercase tracking-wide text-slate-500">
-                  <th className="min-w-[190px] px-4 py-2 font-semibold">Kendaraan</th>
+                  <th className="sticky left-0 z-20 min-w-[126px] max-w-[138px] border-r border-slate-200/80 bg-slate-50/95 px-2.5 py-2 font-semibold backdrop-blur dark:border-slate-800 dark:bg-slate-900/95 sm:min-w-[190px] sm:max-w-none sm:px-4">Kendaraan</th>
                   {CATEGORY_ORDER.map((cat) => (
-                    <th key={cat} className="min-w-[88px] px-2 py-2 text-center font-semibold">
+                    <th key={cat} className="min-w-[78px] sm:min-w-[88px] px-2 py-2 text-center font-semibold">
                       {CATEGORY_LABEL[cat]}
                     </th>
                   ))}
-                  <th className="min-w-[88px] px-2 py-2 text-center font-semibold">Total</th>
+                  <th className="min-w-[78px] sm:min-w-[88px] px-2 py-2 text-center font-semibold">Total</th>
                 </tr>
               </thead>
               <tbody>
@@ -86,11 +86,11 @@ export function WeeklyMatrix({ groups, onDrill }: Props) {
                   const wv = g.vehicles.find((x) => x.id_kendaraan === v.id_kendaraan);
                   return (
                     <tr key={v.id_kendaraan} className="border-b border-slate-100 last:border-b-0 dark:border-slate-800">
-                      <td className="px-4 py-2">
-                        <p className="font-mono text-xs font-bold text-[#0c1e3a] dark:text-white">
+                      <td className="sticky left-0 z-10 max-w-[138px] border-r border-slate-100 bg-card px-2.5 py-2 dark:border-slate-800 sm:max-w-none sm:px-4">
+                        <p className="truncate font-mono text-[11px] font-bold text-[#0c1e3a] dark:text-white sm:text-xs">
                           {v.plat_nomor}
                         </p>
-                        <p className="text-[10px] text-slate-400">
+                        <p className="truncate text-[9px] text-slate-400 sm:text-[10px]">
                           {v.jenis_kendaraan || "-"} · {formatNumber(v.capacity_min)}–{formatNumber(v.capacity_max)} {unitOf(v.metric)}
                         </p>
                       </td>

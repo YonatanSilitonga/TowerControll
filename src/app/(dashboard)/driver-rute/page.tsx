@@ -2,12 +2,9 @@
 
 import { useMemo, useState } from "react";
 import {
-  Calendar,
   ChevronDown,
-  Loader2,
   MapPin,
   Package,
-  RefreshCw,
   Route,
   Search,
   Store,
@@ -16,8 +13,8 @@ import {
 import { RuteStepper } from "@/components/armada/rute-stepper";
 import { PageHeader } from "@/components/layout/page-header";
 import { UnderConstruction } from "@/components/under-construction";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { DateFilterActions } from "@/components/ui/date-toolbar";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useRitase, useRitaseDetail } from "@/hooks/use-armada";
@@ -258,81 +255,63 @@ export default function DriverRutePage() {
         description="Pantau rute ritase reguler dan titik pickup seller per driver pada tanggal terpilih."
         crumbs={[{ label: "Business Insight", href: "/" }, { label: "Driver & Rute" }]}
         actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="relative">
-              <Calendar className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-              <Input
-                type="date"
-                value={tanggal}
-                onChange={(event) => setTanggal(event.target.value || todayWIB())}
-                className="h-9 w-[150px] pl-8"
-                aria-label="Tanggal rute"
-              />
-            </div>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                void ritaseQuery.refetch();
-                void pickupQuery.refetch();
-              }}
-              disabled={isFetching}
-            >
-              {isFetching ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <RefreshCw className="h-3.5 w-3.5" />
-              )}
-              Muat ulang
-            </Button>
-          </div>
+          <DateFilterActions
+            value={tanggal}
+            onChange={setTanggal}
+            max={todayWIB()}
+            onRefresh={() => {
+              void ritaseQuery.refetch();
+              void pickupQuery.refetch();
+            }}
+            isFetching={isFetching}
+            ariaLabel="Tanggal rute"
+          />
         }
       />
 
       <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
         <Card className="rounded-xl border-slate-200/80 shadow-xs">
-          <CardContent className="p-4">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+          <CardContent className="p-3 sm:p-4">
+            <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-400">
               Driver / Rute
             </p>
-            <p className="mt-2 text-2xl font-black tabular-nums text-slate-900">
+            <p className="mt-1.5 sm:mt-2 text-xl sm:text-2xl font-black tabular-nums text-slate-900">
               {formatNumber(groups.length)}
             </p>
-            <p className="text-[11px] text-slate-500">{formatDayLabel(tanggal)}</p>
+            <p className="truncate text-[10px] sm:text-[11px] text-slate-500">{formatDayLabel(tanggal)}</p>
           </CardContent>
         </Card>
         <Card className="rounded-xl border-slate-200/80 shadow-xs">
-          <CardContent className="p-4">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+          <CardContent className="p-3 sm:p-4">
+            <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-400">
               Ritase Reguler
             </p>
-            <p className="mt-2 text-2xl font-black tabular-nums text-slate-900">
+            <p className="mt-1.5 sm:mt-2 text-xl sm:text-2xl font-black tabular-nums text-slate-900">
               {formatNumber(totalRitase)}
             </p>
-            <p className="text-[11px] text-slate-500">jadwal ritase</p>
+            <p className="truncate text-[10px] sm:text-[11px] text-slate-500">jadwal ritase</p>
           </CardContent>
         </Card>
         <Card className="rounded-xl border-slate-200/80 shadow-xs">
-          <CardContent className="p-4">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+          <CardContent className="p-3 sm:p-4">
+            <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-400">
               Titik Pickup
             </p>
-            <p className="mt-2 text-2xl font-black tabular-nums text-slate-900">
+            <p className="mt-1.5 sm:mt-2 text-xl sm:text-2xl font-black tabular-nums text-slate-900">
               {formatNumber(totalPickup)}
             </p>
-            <p className="text-[11px] text-slate-500">seller dikunjungi</p>
+            <p className="truncate text-[10px] sm:text-[11px] text-slate-500">seller dikunjungi</p>
           </CardContent>
         </Card>
         <Card className="rounded-xl border-slate-200/80 shadow-xs">
-          <CardContent className="p-4">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+          <CardContent className="p-3 sm:p-4">
+            <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-400">
               AWB Pickup
             </p>
-            <p className="mt-2 text-2xl font-black tabular-nums text-slate-900">
+            <p className="mt-1.5 sm:mt-2 text-xl sm:text-2xl font-black tabular-nums text-slate-900">
               {formatNumber(totalPickupAWB)}
             </p>
-            <p className="text-[11px] text-slate-500">dedup sesi 30 menit</p>
+            <p className="truncate text-[10px] sm:text-[11px] text-slate-500">dedup sesi 30 menit</p>
           </CardContent>
         </Card>
       </div>

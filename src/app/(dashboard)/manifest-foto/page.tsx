@@ -508,97 +508,132 @@ export default function ManifestFotoPage() {
 
       {/* ── Toolbar: Filter Konsisten Card ── */}
       <Card className="rounded-xl border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
-        <CardContent className="p-3.5 space-y-3">
-          {/* Baris 1: Filter Periode (Kiri) & Indikator Tanggal Aktif (Kanan) */}
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            {/* Kiri: Periode Pills */}
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-xs font-bold text-slate-500 dark:text-slate-400 mr-1 flex items-center gap-1.5">
-                <Calendar className="h-3.5 w-3.5 text-slate-500" />
-                Periode:
-              </span>
-              <button
-                type="button"
-                onClick={() => setSelectedDate(todayStr)}
-                className={cn(
-                  "px-3 py-1.5 text-xs font-semibold rounded-lg transition-all",
-                  selectedDate === todayStr
-                    ? "bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 shadow-sm font-bold"
-                    : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"
-                )}
-              >
-                Hari Ini
-              </button>
-              <button
-                type="button"
-                onClick={() => setSelectedDate(yesterdayStr)}
-                className={cn(
-                  "px-3 py-1.5 text-xs font-semibold rounded-lg transition-all",
-                  selectedDate === yesterdayStr
-                    ? "bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 shadow-sm font-bold"
-                    : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"
-                )}
-              >
-                Kemarin
-              </button>
-              <button
-                type="button"
-                onClick={() => setSelectedDate("all")}
-                className={cn(
-                  "px-3 py-1.5 text-xs font-semibold rounded-lg transition-all",
-                  selectedDate === "all"
-                    ? "bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 shadow-sm font-bold"
-                    : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"
-                )}
-              >
-                Semua
-              </button>
+        <CardContent className="p-3 sm:p-3.5 space-y-2.5 sm:space-y-3">
+          {/* Baris 1: Header Periode & Indikator Aktif (menyatu rapi di mobile & desktop) */}
+          <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
+            <div className="flex flex-col gap-1.5 md:flex-row md:items-center md:gap-2">
+              <div className="flex items-center justify-between gap-2 md:justify-start">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                  <Calendar className="h-3.5 w-3.5 text-slate-400" />
+                  Periode
+                </span>
+                {/* Badge periode aktif ringkas khusus mobile (< md) */}
+                <span className="inline-flex items-center gap-1 rounded-md border border-slate-200/80 bg-slate-50 px-2 py-0.5 text-[10px] font-semibold text-slate-600 dark:border-slate-800 dark:bg-slate-800/60 dark:text-slate-300 md:hidden">
+                  <Clock className="h-3 w-3 text-slate-400" />
+                  <span className="truncate">{activeDateLabel}</span>
+                </span>
+              </div>
 
-              {/* Custom Date Input */}
-              <div className="relative inline-flex items-center">
-                <div
-                  onClick={() => customDateInputRef.current?.showPicker?.()}
+              {/* 4 tombol Periode sejajar 1 baris penuh di mobile & segmented bar rapi di desktop */}
+              <div className="grid w-full grid-cols-4 items-center gap-1 rounded-lg bg-slate-100 p-1 text-xs dark:bg-slate-800 md:flex md:w-auto">
+                <button
+                  type="button"
+                  onClick={() => setSelectedDate(todayStr)}
                   className={cn(
-                    "flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer",
-                    isCustomDate
-                      ? "bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 shadow-sm font-bold"
-                      : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700"
+                    "rounded-md px-2 py-1.5 md:px-2.5 md:py-1 text-[11px] md:text-xs font-semibold transition-all whitespace-nowrap text-center",
+                    selectedDate === todayStr
+                      ? "bg-[#0c1e3a] text-white shadow-xs font-bold dark:bg-slate-100 dark:text-slate-900"
+                      : "text-slate-600 hover:bg-white/70 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-700"
                   )}
                 >
-                  <Calendar className="h-3.5 w-3.5 text-slate-400" />
-                  <span>{isCustomDate ? formatCustomDateDisplay(selectedDate) : "Pilih Tanggal"}</span>
-                </div>
-                <input
-                  ref={customDateInputRef}
-                  type="date"
-                  value={selectedDate === "all" ? "" : selectedDate}
-                  max={todayStr}
-                  onChange={(e) => {
-                    if (e.target.value) {
-                      setSelectedDate(e.target.value);
+                  Hari Ini
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedDate(yesterdayStr)}
+                  className={cn(
+                    "rounded-md px-2 py-1.5 md:px-2.5 md:py-1 text-[11px] md:text-xs font-semibold transition-all whitespace-nowrap text-center",
+                    selectedDate === yesterdayStr
+                      ? "bg-[#0c1e3a] text-white shadow-xs font-bold dark:bg-slate-100 dark:text-slate-900"
+                      : "text-slate-600 hover:bg-white/70 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-700"
+                  )}
+                >
+                  Kemarin
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedDate("all")}
+                  className={cn(
+                    "rounded-md px-2 py-1.5 md:px-2.5 md:py-1 text-[11px] md:text-xs font-semibold transition-all whitespace-nowrap text-center",
+                    selectedDate === "all"
+                      ? "bg-[#0c1e3a] text-white shadow-xs font-bold dark:bg-slate-100 dark:text-slate-900"
+                      : "text-slate-600 hover:bg-white/70 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-700"
+                  )}
+                >
+                  Semua
+                </button>
+
+                {/* Custom Date Input */}
+                <div
+                  onClick={() => {
+                    const el = customDateInputRef.current;
+                    if (!el) return;
+                    try {
+                      if ("showPicker" in HTMLInputElement.prototype) {
+                        el.showPicker();
+                      } else {
+                        el.focus();
+                      }
+                    } catch {
+                      el.focus();
                     }
                   }}
-                  className="absolute inset-0 h-full w-full cursor-pointer opacity-0 z-10"
-                  title="Pilih tanggal kustom"
-                />
+                  className={cn(
+                    "relative flex cursor-pointer items-center justify-center gap-1 rounded-md px-2 py-1.5 md:px-2.5 md:py-1 text-[11px] md:text-xs font-semibold transition-all whitespace-nowrap",
+                    isCustomDate
+                      ? "bg-[#0c1e3a] text-white shadow-xs font-bold dark:bg-slate-100 dark:text-slate-900"
+                      : "text-slate-600 hover:bg-white/70 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-700"
+                  )}
+                >
+                  <Calendar
+                    className={cn(
+                      "h-3 w-3 shrink-0 md:h-3.5 md:w-3.5",
+                      isCustomDate ? "text-white/80 dark:text-slate-700" : "text-slate-400"
+                    )}
+                  />
+                  <span className="truncate">
+                    {isCustomDate ? formatCustomDateDisplay(selectedDate) : "Tanggal"}
+                  </span>
+                  <input
+                    ref={customDateInputRef}
+                    type="date"
+                    value={selectedDate === "all" ? "" : selectedDate}
+                    max={todayStr}
+                    onChange={(e) => {
+                      if (e.target.value) {
+                        setSelectedDate(e.target.value);
+                      }
+                    }}
+                    className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                    title="Pilih tanggal kustom"
+                    aria-label="Pilih tanggal kustom"
+                  />
+                </div>
               </div>
             </div>
 
-            {/* Kanan: Periode Aktif Indicator */}
-            <div className="text-xs font-medium text-slate-500 dark:text-slate-400 flex items-center gap-1.5 bg-slate-50 dark:bg-slate-800/60 px-3 py-1.5 rounded-lg border border-slate-100 dark:border-slate-800 shrink-0">
-              <Clock className="h-3.5 w-3.5 text-slate-500" />
-              <span>Periode Aktif: <strong className="text-slate-900 dark:text-white font-semibold">{activeDateLabel}</strong></span>
+            {/* Kanan: Periode Aktif Indicator (Tablet & Desktop) */}
+            <div className="hidden md:flex items-center gap-1.5 rounded-lg border border-slate-100 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-500 dark:border-slate-800 dark:bg-slate-800/60 dark:text-slate-400 shrink-0">
+              <Clock className="h-3.5 w-3.5 text-slate-400" />
+              <span>
+                Periode Aktif:{" "}
+                <strong className="font-semibold text-slate-900 dark:text-white">
+                  {activeDateLabel}
+                </strong>
+              </span>
             </div>
           </div>
 
           <div className="h-px bg-slate-100 dark:bg-slate-800" />
 
-          {/* Baris 2: Filter Ritase, Driver, Search, Mode Tampilan & Refresh */}
-          <div className="flex flex-wrap items-center justify-between gap-2.5">
-            <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[280px]">
-              {/* Filter Ritase Pills */}
-              <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-lg text-xs">
-                <span className="text-[11px] font-bold text-slate-400 px-1.5">Ritase:</span>
+          {/* Baris 2: Ritase, Driver, Search + Refresh, dan Mode Tampilan */}
+          <div className="flex flex-col gap-2.5 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between">
+            <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center lg:flex-1">
+              {/* Filter Ritase — penuh 4 kolom rapi di mobile, ringkas di desktop */}
+              <div className="grid w-full grid-cols-4 items-center gap-1 rounded-lg bg-slate-100 p-1 text-xs dark:bg-slate-800 sm:flex sm:w-auto">
+                <span className="hidden text-[11px] font-bold text-slate-400 px-1.5 sm:inline">
+                  Ritase:
+                </span>
                 {[
                   { id: "all", label: "Semua" },
                   { id: "1", label: "Rit 1" },
@@ -610,7 +645,7 @@ export default function ManifestFotoPage() {
                     type="button"
                     onClick={() => setSelectedRitase(r.id)}
                     className={cn(
-                      "px-2.5 py-1 font-semibold rounded-md transition-all text-xs",
+                      "rounded-md px-2 py-1.5 sm:px-2.5 sm:py-1 font-semibold transition-all text-[11px] sm:text-xs whitespace-nowrap text-center",
                       selectedRitase === r.id
                         ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs font-bold"
                         : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
@@ -622,15 +657,16 @@ export default function ManifestFotoPage() {
               </div>
 
               {/* Driver Selector Dropdown */}
-              <div className="relative min-w-[170px]">
+              <div className="relative w-full sm:w-48 shrink-0">
                 <select
                   value={selectedDriverId}
                   onChange={(e) => setSelectedDriverId(e.target.value)}
+                  aria-label="Filter driver"
                   className={cn(
-                    "h-8 w-full rounded-lg border px-2.5 text-xs font-semibold transition-colors focus:border-[#0c1e3a] focus:outline-none dark:bg-slate-800 dark:text-white cursor-pointer",
+                    "h-9 w-full rounded-lg border px-2.5 text-xs font-semibold transition-colors focus:border-[#0c1e3a] focus:outline-none dark:bg-slate-800 dark:text-white cursor-pointer",
                     selectedDriverId !== "all"
                       ? "border-amber-400 bg-amber-50/60 text-amber-900 font-bold dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-300"
-                      : "border-slate-200 bg-slate-50/60 text-slate-700 dark:border-slate-700"
+                      : "border-slate-200 bg-white text-slate-700 dark:border-slate-700"
                   )}
                 >
                   <option value="all">Semua Driver ({drivers.length})</option>
@@ -642,83 +678,91 @@ export default function ManifestFotoPage() {
                 </select>
               </div>
 
-              {/* Search Input dengan Clear Button */}
-              <div className="relative flex-1 min-w-[180px]">
-                <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-                <input
-                  type="text"
-                  placeholder="Cari driver, nopol, lokasi, ritase..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="h-8 w-full rounded-lg border border-slate-200 bg-slate-50/50 pl-8 pr-7 text-xs text-slate-800 placeholder-slate-400 focus:bg-white focus:border-[#0c1e3a] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-                />
-                {searchQuery && (
-                  <button
-                    onClick={() => setSearchQuery("")}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-slate-400 hover:bg-slate-200 hover:text-slate-600 dark:hover:bg-slate-700"
-                    title="Hapus pencarian"
-                  >
-                    <X className="h-3 w-3" />
-                  </button>
-                )}
-              </div>
-
-              {/* Refresh Button */}
-              <button
-                onClick={() => refetch()}
-                disabled={isLoading || isRefetching}
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 hover:bg-slate-50 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400 shadow-2xs"
-                title="Refresh Data"
-              >
-                <RefreshCw
-                  className={cn(
-                    "h-3.5 w-3.5",
-                    (isLoading || isRefetching) && "animate-spin"
+              {/* Search Input + Refresh selalu sejajar 1 baris */}
+              <div className="flex w-full items-center gap-2 sm:min-w-[200px] sm:flex-1">
+                <div className="relative min-w-0 flex-1">
+                  <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                  <input
+                    type="text"
+                    placeholder="Cari driver, nopol, lokasi, ritase..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50/50 pl-8 pr-7 text-xs text-slate-800 placeholder-slate-400 focus:bg-white focus:border-[#0c1e3a] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+                  />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery("")}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-slate-400 hover:bg-slate-200 hover:text-slate-600 dark:hover:bg-slate-700"
+                      title="Hapus pencarian"
+                      aria-label="Hapus pencarian"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
                   )}
-                />
-              </button>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => refetch()}
+                  disabled={isLoading || isRefetching}
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-40 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 shadow-2xs transition-colors"
+                  title="Refresh Data"
+                  aria-label="Refresh Data"
+                >
+                  <RefreshCw
+                    className={cn(
+                      "h-3.5 w-3.5",
+                      (isLoading || isRefetching) && "animate-spin"
+                    )}
+                  />
+                </button>
+              </div>
             </div>
 
-            {/* Mode Tampilan (Pills dengan Counter) */}
-            <div className="flex items-center gap-1.5 shrink-0">
-              <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-lg text-xs">
+            {/* Mode Tampilan (2 kolom penuh di mobile, ringkas di desktop) */}
+            <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center shrink-0">
+              <div className="grid w-full grid-cols-2 items-center gap-1 rounded-lg bg-slate-100 p-1 text-xs dark:bg-slate-800 sm:flex sm:w-auto">
                 <button
+                  type="button"
                   onClick={() => setViewMode("ritase")}
                   className={cn(
-                    "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold transition-all",
+                    "inline-flex items-center justify-center gap-1.5 rounded-md px-2.5 py-1.5 sm:py-1 text-xs font-semibold transition-all whitespace-nowrap",
                     viewMode === "ritase"
                       ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs font-bold"
                       : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
                   )}
                 >
-                  <Rows3 className="h-3.5 w-3.5" />
+                  <Rows3 className="h-3.5 w-3.5 shrink-0" />
                   <span>Per Ritase</span>
-                  <span className="rounded-full bg-slate-200/80 dark:bg-slate-700 px-1.5 py-0.2 text-[10px] font-mono">
+                  <span className="rounded-full bg-slate-200/80 dark:bg-slate-700 px-1.5 py-0.2 text-[10px] font-mono tabular-nums">
                     {ritaseGroups.length}
                   </span>
                 </button>
 
                 <button
+                  type="button"
                   onClick={() => setViewMode("timeline")}
                   className={cn(
-                    "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold transition-all",
+                    "inline-flex items-center justify-center gap-1.5 rounded-md px-2.5 py-1.5 sm:py-1 text-xs font-semibold transition-all whitespace-nowrap",
                     viewMode === "timeline"
                       ? "bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs font-bold"
                       : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
                   )}
                 >
-                  <Images className="h-3.5 w-3.5" />
+                  <Images className="h-3.5 w-3.5 shrink-0" />
                   <span>Per Driver</span>
-                  <span className="rounded-full bg-slate-200/80 dark:bg-slate-700 px-1.5 py-0.2 text-[10px] font-mono">
+                  <span className="rounded-full bg-slate-200/80 dark:bg-slate-700 px-1.5 py-0.2 text-[10px] font-mono tabular-nums">
                     {driverGroups.length}
                   </span>
                 </button>
               </div>
 
               {/* Buka Semua / Tutup Semua (khusus mode Per Driver) */}
-              {viewMode === "timeline" && (
-                <div className="hidden sm:flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400 shrink-0 ml-1">
+              {viewMode === "timeline" && driverGroups.length > 0 && (
+                <div className="flex items-center justify-end gap-1.5 text-[11px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400 shrink-0 sm:ml-1">
                   <button
+                    type="button"
                     onClick={expandAll}
                     className="hover:text-slate-800 dark:hover:text-white transition-colors"
                   >
@@ -726,6 +770,7 @@ export default function ManifestFotoPage() {
                   </button>
                   <span>·</span>
                   <button
+                    type="button"
                     onClick={collapseAll}
                     className="hover:text-slate-800 dark:hover:text-white transition-colors"
                   >
@@ -778,7 +823,7 @@ export default function ManifestFotoPage() {
                     onClick={() =>
                       firstPhoto && handleOpenModal(firstPhoto, g.photos)
                     }
-                    className="relative h-[125px] w-[90px] sm:h-[130px] sm:w-[95px] shrink-0 cursor-pointer overflow-hidden rounded-xl border border-slate-200/80 bg-slate-50 shadow-2xs group-hover:border-slate-300 dark:border-slate-700 dark:bg-slate-800"
+                    className="relative h-[116px] w-[84px] sm:h-[130px] sm:w-[95px] shrink-0 cursor-pointer overflow-hidden rounded-xl border border-slate-200/80 bg-slate-50 shadow-2xs group-hover:border-slate-300 dark:border-slate-700 dark:bg-slate-800"
                   >
                     {firstPhoto ? (
                       <img

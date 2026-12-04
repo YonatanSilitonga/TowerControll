@@ -3,19 +3,15 @@
 import { useMemo, useState, type ReactNode } from "react";
 import {
   AlertTriangle,
-  Calendar,
   Layers,
-  Loader2,
   PackageCheck,
-  RefreshCw,
   Store,
   Truck,
 } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { UnderConstruction } from "@/components/under-construction";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { DateFilterActions } from "@/components/ui/date-toolbar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMuatanSummary } from "@/hooks/use-muatan";
 import { RITASE_CONFIG, type RitaseType } from "@/lib/ritase";
@@ -223,46 +219,25 @@ export default function TotalMuatanPage() {
     : "-";
 
   return (
-    <div className="space-y-5 pb-12">
+    <div className="space-y-4 pb-12">
       <PageHeader
         title="Total Muatan"
-        description="Rekap total AWB per Rit dari input kapten/implan, driver pickup, dan dropper."
-      />
-
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-xs">
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-2 text-xs font-semibold text-slate-500">
-            <Calendar className="h-4 w-4 text-slate-400" />
-            Tanggal
-          </div>
-          <Input
-            type="date"
+        description={`Rekap total AWB per Rit dari input kapten/implan, driver pickup, dan dropper.${lastUpdated !== "-" ? ` Diperbarui ${lastUpdated}.` : ""}`}
+        crumbs={[
+          { label: "Business Insight", href: "/" },
+          { label: "Total Muatan" },
+        ]}
+        actions={
+          <DateFilterActions
             value={tanggal}
-            onChange={(e) => setTanggal(e.target.value)}
-            className="h-9 w-[160px]"
+            onChange={setTanggal}
+            max={todayJakarta()}
+            onRefresh={() => void refetch()}
+            isFetching={isFetching}
+            ariaLabel="Tanggal laporan total muatan"
           />
-        </div>
-
-        <div className="flex items-center gap-3">
-          <span className="text-[11px] text-slate-400">
-            Terakhir: {lastUpdated}
-          </span>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => void refetch()}
-            disabled={isFetching}
-            className="h-9"
-          >
-            {isFetching ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <RefreshCw className="h-4 w-4" />
-            )}
-            Refresh
-          </Button>
-        </div>
-      </div>
+        }
+      />
 
       {isError ? (
         <Card className="border-rose-200 bg-rose-50/60">
@@ -341,17 +316,22 @@ export default function TotalMuatanPage() {
 
           <Card className="overflow-hidden rounded-xl border-slate-200 shadow-xs">
             <CardHeader className="border-b border-slate-100 pb-3">
-              <CardTitle className="flex items-center gap-2 text-sm font-bold text-slate-900">
-                <Layers className="h-4 w-4 text-slate-500" />
-                Rincian Total Muatan per Rit
-              </CardTitle>
+              <div className="flex flex-wrap items-center justify-between gap-1">
+                <CardTitle className="flex items-center gap-2 text-sm font-bold text-slate-900">
+                  <Layers className="h-4 w-4 text-slate-500" />
+                  Rincian Total Muatan per Rit
+                </CardTitle>
+                <span className="text-[10px] font-medium text-slate-400 sm:hidden">
+                  Geser ke samping →
+                </span>
+              </div>
             </CardHeader>
             <CardContent className="p-0">
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
+                <table className="w-full min-w-[540px] text-left text-xs">
                   <thead className="border-b border-slate-200 bg-slate-50 text-[10px] font-bold uppercase tracking-wider text-slate-500">
                     <tr>
-                      <th className="px-4 py-3">Rit</th>
+                      <th className="sticky left-0 z-10 border-r border-slate-200/70 bg-slate-50 px-3 py-3 sm:px-4">Rit</th>
                       <th className="px-3 py-3 text-right">Implan</th>
                       <th className="px-3 py-3 text-right">Driver Pickup</th>
                       <th className="px-3 py-3 text-right">Dropper</th>
@@ -365,11 +345,11 @@ export default function TotalMuatanPage() {
                       const rit = item.ritase_ke as RitaseType;
                       return (
                         <tr key={rit} className="hover:bg-slate-50/60">
-                          <td className="px-4 py-3">
-                            <p className="font-bold text-slate-800">
+                          <td className="sticky left-0 z-10 border-r border-slate-100 bg-white px-3 py-3 sm:px-4">
+                            <p className="font-bold text-slate-800 whitespace-nowrap">
                               {RITASE_CONFIG[rit].label}
                             </p>
-                            <p className="text-[10px] font-mono text-slate-400">
+                            <p className="text-[10px] font-mono text-slate-400 whitespace-nowrap">
                               {RITASE_CONFIG[rit].shortTime} WIB
                             </p>
                           </td>
@@ -397,7 +377,7 @@ export default function TotalMuatanPage() {
                   </tbody>
                   <tfoot className="border-t border-slate-200 bg-slate-50 font-bold text-slate-900">
                     <tr>
-                      <td className="px-4 py-3">Total</td>
+                      <td className="sticky left-0 z-10 border-r border-slate-200/70 bg-slate-50 px-3 py-3 sm:px-4">Total</td>
                       <td className="px-3 py-3 text-right font-mono tabular-nums">
                         {number(sourceTotals.implan.awb)}
                       </td>

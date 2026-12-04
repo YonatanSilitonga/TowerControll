@@ -5,6 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import { cn } from "@/lib/utils";
 import { swal } from "@/lib/swal";
+import { AdminPortalDropdown } from "./portal-dropdown";
 import {
   Plus,
   Pencil,
@@ -155,20 +156,15 @@ function SelectField({
 }) {
   const [open, setOpen] = useState(false);
   const selected = options.find((o) => o.value === String(value));
-  const dropdownRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (open && dropdownRef.current) {
-      requestAnimationFrame(() => {
-        dropdownRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-      });
-    }
-  }, [open]);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const close = useCallback(() => setOpen(false), []);
 
   return (
     <div className="relative">
       <button
+        ref={triggerRef}
         type="button"
+        aria-expanded={open}
         onClick={() => setOpen((p) => !p)}
         className={cn(
           "flex h-10 w-full items-center justify-between rounded-lg border bg-white px-3.5 text-sm text-slate-700 outline-none transition-all",
@@ -199,39 +195,32 @@ function SelectField({
         />
       </button>
 
-      {open && (
-        <>
-          {/* Backdrop */}
-          <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
-          {/* Dropdown */}
-          <div ref={dropdownRef} className="absolute z-20 mt-1 w-full overflow-hidden rounded-lg border border-slate-200 bg-white shadow-lg dark:border-slate-700 dark:bg-slate-800 animate-in fade-in zoom-in-95 duration-150">
-            <div className="p-1">
-              {options.map((opt) => (
-                <button
-                  key={opt.value}
-                  type="button"
-                  onClick={() => {
-                    onChange(opt.value);
-                    setOpen(false);
-                  }}
-                  className={cn(
-                    "flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-sm transition-colors",
-                    String(value) === opt.value
-                      ? "bg-[#FEA103]/10 text-[#E09102] font-semibold dark:bg-[#FEA103]/10 dark:text-[#FEA103]"
-                      : "text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-700/60"
-                  )}
-                >
-                  {STATUS_DOT[opt.value] && (
-                    <span className={cn("h-2 w-2 shrink-0 rounded-full", STATUS_DOT[opt.value])} />
-                  )}
-                  <span className="flex-1 text-left">{opt.label}</span>
-                  {value === opt.value && <Check className="h-3.5 w-3.5 shrink-0 text-[#FEA103]" />}
-                </button>
-              ))}
-            </div>
-          </div>
-        </>
-      )}
+      <AdminPortalDropdown open={open} triggerRef={triggerRef} onClose={close}>
+        <div className="p-1">
+          {options.map((opt) => (
+            <button
+              key={opt.value}
+              type="button"
+              onClick={() => {
+                onChange(opt.value);
+                setOpen(false);
+              }}
+              className={cn(
+                "flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-sm transition-colors",
+                String(value) === opt.value
+                  ? "bg-[#FEA103]/10 text-[#E09102] font-semibold dark:bg-[#FEA103]/10 dark:text-[#FEA103]"
+                  : "text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-700/60"
+              )}
+            >
+              {STATUS_DOT[opt.value] && (
+                <span className={cn("h-2 w-2 shrink-0 rounded-full", STATUS_DOT[opt.value])} />
+              )}
+              <span className="flex-1 text-left">{opt.label}</span>
+              {String(value) === opt.value && <Check className="h-3.5 w-3.5 shrink-0 text-[#FEA103]" />}
+            </button>
+          ))}
+        </div>
+      </AdminPortalDropdown>
     </div>
   );
 }
@@ -748,6 +737,12 @@ export function AdminCrudPage<T extends Record<string, any>>({
     ? `Perbarui data ${title.toLowerCase()} yang sudah ada`
     : `Isi form berikut · ${requiredCount} field wajib diisi`;
 
+  const countForStatus = (value: string) =>
+    data.filter((row) => {
+      const val = row[statusFilterKey] ?? row["status_driver"] ?? row["status_kendaraan"] ?? row["status"];
+      return String(val).toLowerCase() === value.toLowerCase();
+    }).length;
+
   return (
     <div>
       {/* ── Header Bar ── */}
@@ -755,66 +750,118 @@ export function AdminCrudPage<T extends Record<string, any>>({
         title={`${title} (${data.length})`}
         description={subtitle}
         actions={
-          <>
+          <div className="flex w-full items-center gap-2 sm:w-auto">
             <Button
               variant="outline"
               onClick={handleExportExcel}
-              className="border-emerald-200 bg-emerald-50 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 hover:text-emerald-800 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-400"
+              className="flex-1 sm:flex-none border-emerald-200 bg-emerald-50 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 hover:text-emerald-800 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-400"
             >
               <FileSpreadsheet className="mr-1.5 h-4 w-4 text-emerald-600 dark:text-emerald-400" />
               Ekspor Excel
             </Button>
             <Button
               onClick={openCreate}
-              className="bg-[#FEA103] text-xs font-semibold text-white shadow-sm hover:bg-[#E09102]"
+              className="flex-1 sm:flex-none bg-[#FEA103] text-xs font-semibold text-white shadow-sm hover:bg-[#E09102]"
             >
               <Plus className="mr-1.5 h-4 w-4 text-white" />
               Tambah {title}
             </Button>
-          </>
+          </div>
         }
       />
 
-      {/* ── Control Bar ── */}
-      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="relative w-full sm:w-64 shrink-0">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+      {/* ── Control Bar (Seragam dengan Users & Roles) ── */}
+      <div className="mb-4 flex flex-col gap-2.5 rounded-xl border border-slate-200 bg-white p-3 shadow-2xs dark:border-slate-800 dark:bg-slate-900 md:flex-row md:items-center md:justify-between">
+        <div className="relative min-w-0 flex-1 md:max-w-xs">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={`Cari ${title.toLowerCase()}...`}
-            className="min-h-[36px] h-9 pl-9 text-xs"
+            className="h-9 pl-8 pr-8 text-xs"
           />
+          {search && (
+            <button
+              type="button"
+              onClick={() => setSearch("")}
+              aria-label="Hapus pencarian"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
         </div>
 
-        {statusFilterOptions && (
-          <div className="flex flex-1 items-center gap-1.5 overflow-x-auto rounded-md border border-slate-200 bg-slate-50 p-1 dark:border-slate-700 dark:bg-slate-800 sm:flex-none">
-            <Filter className="ml-1.5 h-3.5 w-3.5 shrink-0 text-slate-400" />
-            <button
-              onClick={() => setStatusFilter("ALL")}
-              className={cn(
-                "whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors",
-                statusFilter === "ALL"
-                  ? "bg-[#FEA103] text-white"
-                  : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
-              )}
-            >
-              Semua
-            </button>
-            {statusFilterOptions.map((opt) => (
-              <button
-                key={opt.value}
-                onClick={() => setStatusFilter(opt.value)}
-                className={cn(
-                  "whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors",
-                  statusFilter === opt.value
-                    ? "bg-[#FEA103] text-white"
-                    : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
-                )}
+        {(statusFilterOptions || search.trim() !== "") && (
+          <div className="flex flex-col gap-2 md:flex-row md:items-center">
+            {statusFilterOptions && (
+              <div
+                className="no-scrollbar flex w-full items-center gap-1 overflow-x-auto rounded-lg bg-slate-100 p-1 text-xs dark:bg-slate-800 md:w-auto"
               >
-                {opt.label}
+                <Filter className="ml-1.5 hidden h-3.5 w-3.5 shrink-0 text-slate-400 md:block" />
+                <button
+                  type="button"
+                  onClick={() => setStatusFilter("ALL")}
+                  className={cn(
+                    "inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-semibold transition-all md:flex-none",
+                    statusFilter === "ALL"
+                      ? "bg-[#FEA103] text-white shadow-xs font-bold"
+                      : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+                  )}
+                >
+                  <span>Semua</span>
+                  <span
+                    className={cn(
+                      "rounded-full px-1.5 py-0.2 font-mono text-[10px] tabular-nums",
+                      statusFilter === "ALL"
+                        ? "bg-white/20 text-white"
+                        : "bg-slate-200/60 text-slate-500 dark:bg-slate-700/60 dark:text-slate-400"
+                    )}
+                  >
+                    {data.length}
+                  </span>
+                </button>
+                {statusFilterOptions.map((opt) => (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => setStatusFilter(opt.value)}
+                    className={cn(
+                      "inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-semibold transition-all md:flex-none",
+                      statusFilter === opt.value
+                        ? "bg-[#FEA103] text-white shadow-xs font-bold"
+                        : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+                    )}
+                  >
+                    <span>{opt.label}</span>
+                    <span
+                      className={cn(
+                        "rounded-full px-1.5 py-0.2 font-mono text-[10px] tabular-nums",
+                        statusFilter === opt.value
+                          ? "bg-white/20 text-white"
+                          : "bg-slate-200/60 text-slate-500 dark:bg-slate-700/60 dark:text-slate-400"
+                      )}
+                    >
+                      {countForStatus(opt.value)}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {(statusFilter !== "ALL" || search.trim() !== "") && (
+              <button
+                type="button"
+                onClick={() => {
+                  setStatusFilter("ALL");
+                  setSearch("");
+                }}
+                className="inline-flex h-9 shrink-0 items-center justify-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-3 text-xs font-semibold text-rose-600 transition-colors hover:bg-rose-100 dark:border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-400"
+              >
+                <X className="h-3.5 w-3.5" />
+                Reset
               </button>
-            ))}
+            )}
           </div>
         )}
       </div>

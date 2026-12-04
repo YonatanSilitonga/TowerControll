@@ -69,11 +69,11 @@ export function DailyMatrix({ groups, onDrill, onVehicleClick }: Props) {
       <table className="min-w-full border-collapse text-sm">
         <thead>
           <tr className="border-b-2 border-slate-200 bg-slate-50/80 dark:bg-slate-900/60">
-            <th className="sticky left-0 z-20 min-w-[190px] bg-slate-50/95 px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500 backdrop-blur dark:bg-slate-900/95">
+            <th className="sticky left-0 z-20 min-w-[126px] max-w-[138px] border-r border-slate-200/80 bg-slate-50/95 px-2.5 py-2 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500 backdrop-blur dark:border-slate-800 dark:bg-slate-900/95 sm:min-w-[190px] sm:max-w-none sm:px-3">
               Kendaraan
             </th>
             {groups.map((g) => (
-              <th key={g.tanggal} className="min-w-[84px] px-1.5 py-2 text-center">
+              <th key={g.tanggal} className="min-w-[74px] sm:min-w-[84px] px-1.5 py-2 text-center">
                 <div className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
                   {formatDayShort(g.tanggal)}
                 </div>
@@ -87,7 +87,7 @@ export function DailyMatrix({ groups, onDrill, onVehicleClick }: Props) {
                 </span>
               </th>
             ))}
-            <th className="min-w-[76px] px-2 py-2 text-center text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+            <th className="min-w-[72px] sm:min-w-[76px] px-2 py-2 text-center text-[11px] font-semibold uppercase tracking-wide text-slate-500">
               Rata-rata
             </th>
           </tr>
@@ -108,7 +108,7 @@ export function DailyMatrix({ groups, onDrill, onVehicleClick }: Props) {
                 key={v.id_kendaraan}
                 className="border-b border-slate-100 last:border-b-0 dark:border-slate-800"
               >
-                <td className="sticky left-0 z-10 bg-card px-1 py-1">
+                <td className="sticky left-0 z-10 max-w-[138px] border-r border-slate-100 bg-card px-1 py-1 dark:border-slate-800 sm:max-w-none">
                   <button
                     type="button"
                     onClick={() =>
@@ -122,13 +122,13 @@ export function DailyMatrix({ groups, onDrill, onVehicleClick }: Props) {
                       })
                     }
                     title="Klik untuk melihat card muatan harian kendaraan ini"
-                    className="group flex w-full items-center justify-between gap-2 rounded-md px-2 py-1 text-left transition-colors hover:bg-slate-100 dark:hover:bg-slate-800"
+                    className="group flex w-full items-center justify-between gap-1 rounded-md px-1.5 py-1 text-left transition-colors hover:bg-slate-100 dark:hover:bg-slate-800 sm:gap-2 sm:px-2"
                   >
                     <span className="min-w-0">
-                      <span className="block font-mono text-xs font-bold text-[#0c1e3a] group-hover:text-sky-700 dark:text-white dark:group-hover:text-sky-300">
+                      <span className="block truncate font-mono text-[11px] font-bold text-[#0c1e3a] group-hover:text-sky-700 dark:text-white dark:group-hover:text-sky-300 sm:text-xs">
                         {v.plat_nomor}
                       </span>
-                      <span className="block truncate text-[10px] text-slate-400">
+                      <span className="block truncate text-[9px] text-slate-400 sm:text-[10px]">
                         {v.jenis_kendaraan || "-"} · {formatNumber(v.capacity_min)}–{formatNumber(v.capacity_max)} {unitOf(v.metric)}
                       </span>
                     </span>

@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { AlertBanner } from "@/components/ui/alert-banner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { DatePickerField } from "@/components/ui/date-toolbar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CoverageBanner } from "@/components/utilisasi/coverage-banner";
@@ -154,62 +154,62 @@ export function UtilisasiReport({
         description={description}
         crumbs={crumbs}
         actions={
-          <>
-            <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching}>
-              <RefreshCw className={cn("h-4 w-4", isFetching && "animate-spin")} />
-              <span className="hidden sm:inline">Muat ulang</span>
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+            <Button variant="outline" size="sm" className="h-9 flex-1 gap-1.5 text-xs sm:flex-none" onClick={() => refetch()} disabled={isFetching}>
+              <RefreshCw className={cn("h-3.5 w-3.5", isFetching && "animate-spin")} />
+              <span>Muat ulang</span>
             </Button>
             {canManageVehicleCapacity && (
               <Button
                 variant="outline"
                 size="sm"
+                className="h-9 flex-1 gap-1.5 text-xs sm:flex-none"
                 onClick={() => setShowCapacityModal(true)}
                 title="Muatan per Truk"
               >
-                <Truck className="h-4 w-4" />
-                <span className="hidden sm:inline">Muatan per Truk</span>
+                <Truck className="h-3.5 w-3.5" />
+                <span>Kapasitas</span>
               </Button>
             )}
-            <Button variant="outline" size="sm" onClick={handleExport} disabled={!data || tripCount === 0}>
-              <Download className="h-4 w-4" />
-              <span className="hidden sm:inline">Ekspor CSV</span>
+            <Button variant="outline" size="sm" className="h-9 flex-1 gap-1.5 text-xs sm:flex-none" onClick={handleExport} disabled={!data || tripCount === 0}>
+              <Download className="h-3.5 w-3.5" />
+              <span>Ekspor CSV</span>
             </Button>
-          </>
+          </div>
         }
       />
 
       <Card>
-        <CardContent className="flex flex-wrap items-end gap-3 p-4">
-          <div className="flex flex-wrap items-end gap-2">
-            <label className="flex flex-col gap-1 text-[11px] font-medium text-slate-500">
-              Dari
-              <Input
-                type="date"
+        <CardContent className="flex flex-col gap-3 p-3 sm:flex-row sm:flex-wrap sm:items-end sm:p-4">
+          <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-end">
+            <div className="flex min-w-0 flex-col gap-1 text-[11px] font-medium text-slate-500">
+              <span>Dari</span>
+              <DatePickerField
                 value={start}
                 max={end}
-                onChange={(e) => handleStart(e.target.value)}
-                className="h-9 w-[145px]"
+                onChange={handleStart}
+                ariaLabel="Tanggal mulai"
               />
-            </label>
-            <label className="flex flex-col gap-1 text-[11px] font-medium text-slate-500">
-              Sampai
-              <Input
-                type="date"
+            </div>
+            <div className="flex min-w-0 flex-col gap-1 text-[11px] font-medium text-slate-500">
+              <span>Sampai</span>
+              <DatePickerField
                 value={end}
                 min={start}
                 max={today || undefined}
-                onChange={(e) => handleEnd(e.target.value)}
-                className="h-9 w-[145px]"
+                onChange={handleEnd}
+                ariaLabel="Tanggal selesai"
               />
-            </label>
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex w-full items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 sm:w-auto sm:flex-wrap sm:pb-0">
             {[7, 30, 90].map((n) => (
               <Button
                 key={n}
                 type="button"
                 size="sm"
+                className="shrink-0"
                 variant={activePreset === n ? "default" : "outline"}
                 disabled={!today}
                 onClick={() => {
@@ -224,6 +224,7 @@ export function UtilisasiReport({
             <Button
               type="button"
               size="sm"
+              className="shrink-0"
               variant="outline"
               disabled={!today}
               onClick={() => {
@@ -235,7 +236,7 @@ export function UtilisasiReport({
             </Button>
           </div>
 
-          <div className="ml-auto flex flex-wrap items-center gap-4 text-[11px] text-slate-400">
+          <div className="flex w-full items-center justify-between gap-4 border-t border-slate-100 pt-2 text-[11px] text-slate-400 dark:border-slate-800 sm:ml-auto sm:w-auto sm:justify-end sm:border-0 sm:pt-0">
             <span>
               <span className="font-semibold tabular-nums text-slate-600 dark:text-slate-300">
                 {formatNumber(tripCount)}
@@ -274,18 +275,19 @@ export function UtilisasiReport({
           <CoverageBanner coverage={data.meta.coverage} />
 
           <Tabs value={tab} onValueChange={setTab}>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <TabsList className="h-auto flex-wrap">
-                <TabsTrigger value="harian">Harian</TabsTrigger>
-                <TabsTrigger value="mingguan">Mingguan</TabsTrigger>
-                <TabsTrigger value="bulanan">Bulanan</TabsTrigger>
-                <TabsTrigger value="detail">Detail Ritase</TabsTrigger>
+            <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+              <TabsList className="h-auto w-full justify-start overflow-x-auto no-scrollbar sm:w-auto">
+                <TabsTrigger value="harian" className="shrink-0">Harian</TabsTrigger>
+                <TabsTrigger value="mingguan" className="shrink-0">Mingguan</TabsTrigger>
+                <TabsTrigger value="bulanan" className="shrink-0">Bulanan</TabsTrigger>
+                <TabsTrigger value="detail" className="shrink-0">Detail Ritase</TabsTrigger>
               </TabsList>
 
               {canManageCategories && tab === "harian" && (
                 <Button
                   type="button"
                   size="sm"
+                  className="w-full sm:w-auto"
                   variant={showEditor ? "default" : "outline"}
                   onClick={() => setShowEditor((v) => !v)}
                 >
@@ -295,10 +297,15 @@ export function UtilisasiReport({
               )}
             </div>
 
-            <TabsContent value="harian" className="mt-3 space-y-4">
-              <p className="text-xs text-slate-400">
-                Klik nama kendaraan untuk melihat card muatan per hari. Klik sel tanggal untuk rincian Rit 1/2/3.
-              </p>
+            <TabsContent value="harian" className="mt-3 space-y-3 sm:space-y-4">
+              <div className="space-y-1">
+                <p className="text-xs text-slate-400">
+                  Klik nama kendaraan untuk melihat card muatan per hari. Klik sel tanggal untuk rincian Rit 1/2/3.
+                </p>
+                <p className="text-[11px] font-medium text-slate-400 sm:hidden">
+                  Geser tabel ke samping untuk melihat tanggal lainnya →
+                </p>
+              </div>
               <DailyMatrix
                 groups={data.daily}
                 onDrill={setDrill}
@@ -317,17 +324,27 @@ export function UtilisasiReport({
               )}
             </TabsContent>
 
-            <TabsContent value="mingguan" className="mt-3 space-y-4">
-              <p className="text-xs text-slate-400">
-                Rata-rata per kategori hari: hanya ritase yang punya data metrik yang masuk penyebut.
-              </p>
+            <TabsContent value="mingguan" className="mt-3 space-y-3 sm:space-y-4">
+              <div className="space-y-1">
+                <p className="text-xs text-slate-400">
+                  Rata-rata per kategori hari: hanya ritase yang punya data metrik yang masuk penyebut.
+                </p>
+                <p className="text-[11px] font-medium text-slate-400 sm:hidden">
+                  Geser tabel ke samping untuk melihat kategori lainnya →
+                </p>
+              </div>
               <WeeklyMatrix groups={data.weekly} onDrill={setDrill} />
             </TabsContent>
 
-            <TabsContent value="bulanan" className="mt-3 space-y-4">
-              <p className="text-xs text-slate-400">
-                Rata-rata dari nilai mingguan yang berdata (minggu tanpa data tidak dihitung).
-              </p>
+            <TabsContent value="bulanan" className="mt-3 space-y-3 sm:space-y-4">
+              <div className="space-y-1">
+                <p className="text-xs text-slate-400">
+                  Rata-rata dari nilai mingguan yang berdata (minggu tanpa data tidak dihitung).
+                </p>
+                <p className="text-[11px] font-medium text-slate-400 sm:hidden">
+                  Geser tabel ke samping untuk melihat bulan lainnya →
+                </p>
+              </div>
               <MonthlyMatrix groups={data.monthly} onDrill={setDrill} />
             </TabsContent>
 

@@ -86,6 +86,20 @@
   input::-ms-clear {
     display: none;
   }
+
+  /* Rapikan posisi ikon kalender bawaan pada input tanggal agar selalu rata kanan */
+  input[type="date"] {
+    display: inline-flex;
+    align-items: center;
+  }
+  input[type="date"]::-webkit-calendar-picker-indicator {
+    margin-left: auto;
+    cursor: pointer;
+    opacity: 0.65;
+  }
+  input[type="date"]::-webkit-calendar-picker-indicator:hover {
+    opacity: 1;
+  }
 }
 
 /* Animasi masuk konten splash screen (fade + geser ke atas). */
@@ -144,12 +158,32 @@
   color: #0f172a !important;
 }
 .leaflet-bottom.leaflet-right {
-  margin-bottom: 24px !important;
-  margin-right: 16px !important;
+  margin-bottom: 4px !important;
+  margin-right: 6px !important;
+}
+.leaflet-control-zoom {
+  margin-bottom: 6px !important;
+  margin-right: 4px !important;
+}
+.leaflet-control-attribution {
+  font-size: 9px !important;
+  line-height: 1.2 !important;
+  padding: 1px 5px !important;
+  background: rgba(255, 255, 255, 0.75) !important;
+  color: #64748b !important;
+  border-radius: 4px !important;
+  backdrop-filter: blur(4px);
+  max-width: 185px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.leaflet-control-attribution svg {
+  display: none !important;
 }
 @media (max-width: 1024px) {
-  .leaflet-bottom.leaflet-right {
-    margin-bottom: 80px !important;
+  .live-map-fullscreen .leaflet-control-zoom {
+    margin-bottom: 76px !important;
   }
 }
 
@@ -191,4 +225,13 @@
 
 .animate-warning-pulse {
   animation: alertWarningPulse 1.6s ease-in-out infinite;
+}
+
+/* Sembunyikan scrollbar pada strip tab/filter horizontal mobile */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }

@@ -131,7 +131,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     return (
       <main className="h-[100dvh] overflow-hidden relative">
         <RealtimeSync />
-        <div className="absolute top-2 left-16 right-4 z-[1000] pointer-events-none">
+        <div className="pointer-events-none absolute left-3 right-3 top-14 z-[1000] sm:right-auto sm:w-[400px] lg:left-[380px] lg:top-14 lg:w-[min(480px,calc(100%-400px))]">
           <div className="pointer-events-auto">
             <RitaseGatewayAlertBanner compact />
           </div>
@@ -150,7 +150,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       <div className="flex min-w-0 flex-1 flex-col">
         <Header />
         <RitaseGatewayAlertBanner />
-        <main className={cn("flex-1 overflow-x-hidden", isKoorGudang ? "p-2 lg:p-3" : "p-4 pb-12 lg:p-5 lg:pb-12")}>
+        <main className={cn("flex-1 overflow-x-hidden", isKoorGudang ? "p-2 pb-20 lg:p-3 lg:pb-12" : "p-3 pb-24 sm:p-4 sm:pb-16 lg:p-5 lg:pb-12")}>
           {children}
         </main>
         <LiveMapsLauncher />

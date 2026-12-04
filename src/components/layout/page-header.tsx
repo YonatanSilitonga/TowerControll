@@ -44,7 +44,7 @@ export function PageHeader({ title, description, actions, crumbs, className }: P
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 sm:text-sm">{description}</p>
         )}
       </div>
-      {actions && <div className="flex max-w-full flex-wrap items-center gap-2 [&>button]:min-h-11 sm:[&>button]:min-h-0">{actions}</div>}
+      {actions && <div className="flex w-full max-w-full flex-wrap items-center gap-2 sm:w-auto [&>button]:min-h-10 sm:[&>button]:min-h-0">{actions}</div>}
     </div>
   );
 }

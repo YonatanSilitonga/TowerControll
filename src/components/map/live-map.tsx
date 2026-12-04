@@ -311,14 +311,42 @@ function FitBounds({
   implants = [],
   gudang,
   dropPoints,
+  hasRealData,
+  selectedVehicleId,
+  hasInitialFocus,
 }: {
   vehicles: TrackingVehicle[];
   sellers: SellerLocation[];
   implants?: ImplantLocation[];
   gudang: GudangPoint[];
   dropPoints: DropPointPoi[];
+  hasRealData: boolean;
+  selectedVehicleId: number | null;
+  hasInitialFocus: boolean;
 }) {
   const map = useMap();
+  const hasFittedRealRef = useRef(false);
+  const hasFittedFallbackRef = useRef(false);
+  const userInteractedRef = useRef(false);
+
+  // Deteksi interaksi manual user (geser, scroll zoom, pinch, atau klik tombol +/- Leaflet)
+  // agar FitBounds tidak pernah lagi menimpa posisi/zoom yang sudah diatur user.
+  useEffect(() => {
+    const container = map.getContainer();
+    const markInteracted = () => {
+      userInteractedRef.current = true;
+    };
+    map.on("dragstart", markInteracted);
+    container.addEventListener("wheel", markInteracted, { passive: true });
+    container.addEventListener("touchstart", markInteracted, { passive: true });
+    container.addEventListener("mousedown", markInteracted, { passive: true });
+    return () => {
+      map.off("dragstart", markInteracted);
+      container.removeEventListener("wheel", markInteracted);
+      container.removeEventListener("touchstart", markInteracted);
+      container.removeEventListener("mousedown", markInteracted);
+    };
+  }, [map]);
 
   const points = useMemo(() => {
     const isValid = (lat?: number | null, lng?: number | null): [number, number] | null => {
@@ -361,32 +389,37 @@ function FitBounds({
     return coords;
   }, [vehicles, sellers, implants, gudang, dropPoints]);
 
-  // FitBounds cuma sekali (atau saat SET marker berubah: gudang/dp/truk/seller/implant masuk-keluar).
-  // JANGAN ikut posisi — kalau ikut posisi, tiap poll 10 detik view user ke-reset terus.
-  const key = useMemo(() => {
-    const ids = [
-      ...gudang.map((g) => `g:${g.id_gudang}`),
-      ...dropPoints.map((p) => `d:${p.id_drop_point}`),
-      ...vehicles.map((v) => `v:${v.id_kendaraan}`),
-      ...sellers.map((s) => `s:${s.id_seller}`),
-      ...(implants ?? []).map((s) => `i:${s.id_implant}`),
-    ];
-    return ids.sort().join(",");
-  }, [vehicles, sellers, implants, gudang, dropPoints]);
-
-  const fit = () => {
-    if (points.length === 0) return;
-    try {
-      map.fitBounds(L.latLngBounds(points), { padding: [48, 48], maxZoom: 14 });
-    } catch {
-      // fallback
-    }
-  };
-
+  // FitBounds HANYA berjalan 1 kali saat peta pertama kali memuat data.
+  // Polling 5 detik / SSE yang mengubah daftar ID armada aktif TIDAK BOLEH
+  // mereset zoom atau posisi kamera user.
   useEffect(() => {
-    fit();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
+    if (selectedVehicleId != null || hasInitialFocus) {
+      hasFittedRealRef.current = true;
+      return;
+    }
+    if (userInteractedRef.current || hasFittedRealRef.current) return;
+    if (points.length === 0) return;
+
+    if (hasRealData) {
+      hasFittedRealRef.current = true;
+      hasFittedFallbackRef.current = true;
+      try {
+        map.fitBounds(L.latLngBounds(points), { padding: [48, 48], maxZoom: 14 });
+      } catch {
+        // fallback
+      }
+      return;
+    }
+
+    if (!hasFittedFallbackRef.current) {
+      hasFittedFallbackRef.current = true;
+      try {
+        map.fitBounds(L.latLngBounds(points), { padding: [48, 48], maxZoom: 14 });
+      } catch {
+        // fallback
+      }
+    }
+  }, [map, points, hasRealData, selectedVehicleId, hasInitialFocus]);
 
   return null;
 }
@@ -436,8 +469,15 @@ function FocusSelected({
     if (!targetId) return;
     const v = vehicles.find((x) => x.id_kendaraan === targetId);
     if (!v || !v.latitude || !v.longitude) return;
-    // Zoom 14 = perbesaran detail truk (lebih deket dari skala kota).
-    map.setView([v.latitude, v.longitude], 14, { animate: true });
+    // Zoom minimal 14 = perbesaran detail truk; pertahankan jika user sudah zoom lebih dekat.
+    const targetZoom = Math.max(map.getZoom(), 14);
+    const mapHeight = map.getSize().y;
+    // Geser pusat peta ke atas ~25% tinggi container (maks 130px) agar marker berada
+    // di sepertiga bawah dan popup di atasnya tampil utuh tidak terpotong tepi atas.
+    const yOffset = mapHeight > 0 ? Math.min(130, Math.round(mapHeight * 0.25)) : 90;
+    const projected = map.project([v.latitude, v.longitude], targetZoom);
+    const offsetCenter = map.unproject(L.point(projected.x, projected.y - yOffset), targetZoom);
+    map.setView(offsetCenter, targetZoom, { animate: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedVehicleId, initialFocus]);
   return null;
@@ -539,85 +579,154 @@ function VehicleMarker({
       }}
     >
       {!hidePopup && (
-        <Popup autoPan={false} maxWidth={340} minWidth={200} className="vehicle-compact-popup [&_.leaflet-popup-content]:!m-4 [&_.leaflet-popup-content-wrapper]:!rounded-2xl [&_.leaflet-popup-close-button]:!right-2 [&_.leaflet-popup-close-button]:!top-2 [&_.leaflet-popup-close-button]:!h-8 [&_.leaflet-popup-close-button]:!w-8">
-          <div className="w-[304px] max-w-[calc(100vw-80px)] space-y-3 text-xs leading-snug text-slate-700 [&_p]:!m-0">
-            <div className="flex items-start gap-3 pr-7">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-                <Truck className="h-6 w-6" aria-hidden="true" />
+        <Popup
+          autoPan={true}
+          keepInView={false}
+          autoPanPaddingTopLeft={compact ? [8, 44] : [12, 56]}
+          autoPanPaddingBottomRight={compact ? [44, 10] : [52, 16]}
+          maxWidth={compact ? 256 : 324}
+          minWidth={compact ? 216 : 280}
+          className={cn(
+            "vehicle-compact-popup [&_.leaflet-popup-content-wrapper]:!overflow-hidden [&_.leaflet-popup-content-wrapper]:!rounded-2xl [&_.leaflet-popup-close-button]:!right-2 [&_.leaflet-popup-close-button]:!top-2",
+            compact
+              ? "[&_.leaflet-popup-content]:!m-2.5 [&_.leaflet-popup-close-button]:!h-7 [&_.leaflet-popup-close-button]:!w-7"
+              : "[&_.leaflet-popup-content]:!m-3.5 [&_.leaflet-popup-close-button]:!h-8 [&_.leaflet-popup-close-button]:!w-8"
+          )}
+        >
+          <div
+            className={cn(
+              "w-full min-w-0 overflow-y-auto overflow-x-hidden text-xs leading-snug text-slate-700 [&_p]:!m-0",
+              compact
+                ? "max-h-[215px] space-y-1.5"
+                : "max-h-[62vh] space-y-2.5"
+            )}
+          >
+            <div className={cn("flex items-start pr-6", compact ? "gap-2" : "gap-2.5")}>
+              <div
+                className={cn(
+                  "flex shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600",
+                  compact ? "h-8 w-8" : "h-10 w-10"
+                )}
+              >
+                <Truck className={compact ? "h-4 w-4" : "h-5 w-5"} aria-hidden="true" />
               </div>
-              <div className="min-w-0 flex-1 space-y-1">
-                <div className="flex items-center gap-1.5">
-                  <div className="break-words text-base font-bold tracking-tight text-[#0c1e3a]">{v.plat_nomor || "—"}</div>
+              <div className="min-w-0 flex-1 space-y-0.5">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <div
+                    className={cn(
+                      "break-words font-bold tracking-tight text-[#0c1e3a]",
+                      compact ? "text-sm" : "text-[15px]"
+                    )}
+                  >
+                    {v.plat_nomor || "—"}
+                  </div>
                   {v.role_driver === "driver_pickup" && (
-                    <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[9px] font-bold text-amber-800">PICKUP</span>
+                    <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[9px] font-bold text-amber-800">
+                      PICKUP
+                    </span>
                   )}
                 </div>
-                <p className="break-words text-xs text-slate-600">{v.nama_driver || "Driver belum tersedia"}</p>
+                <p className={cn("break-words text-slate-600", compact ? "text-[11px]" : "text-xs")}>
+                  {v.nama_driver || "Driver belum tersedia"}
+                </p>
               </div>
             </div>
-            <div className="flex flex-wrap items-center justify-between gap-2">
+
+            <div className="flex flex-wrap items-center justify-between gap-1.5">
               {(kode || v.kode_ritase) && (
-                <span className="min-w-0 break-all font-mono text-[10px] text-slate-500">{kode || v.kode_ritase}</span>
+                <span className="min-w-0 break-all font-mono text-[10px] text-slate-500">
+                  {kode || v.kode_ritase}
+                </span>
               )}
-              <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-semibold", v.offline || stale ? "bg-slate-100 text-slate-600" : "bg-emerald-50 text-emerald-700")}>
+              <span
+                className={cn(
+                  "inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] font-semibold",
+                  v.offline || stale ? "bg-slate-100 text-slate-600" : "bg-emerald-50 text-emerald-700"
+                )}
+              >
                 <i className="h-1.5 w-1.5 shrink-0 rounded-full bg-current" />
                 {!hasSession ? "Logout" : v.offline ? "Offline" : displayTrackingStatus(v.status, v.kecepatan, v.last_update)}
               </span>
             </div>
-            <div className="space-y-2">
-              <div className="grid grid-cols-3 divide-x divide-slate-200 rounded-xl border border-slate-100 bg-slate-50/70 py-3 [&>div]:min-w-0 [&>div]:px-2.5 [&>div>p]:min-h-[28px] [&>div>div]:leading-snug">
+
+            <div className={compact ? "space-y-1.5" : "space-y-2"}>
+              <div
+                className={cn(
+                  "grid grid-cols-3 divide-x divide-slate-200 rounded-xl border border-slate-100 bg-slate-50/70 [&>div]:min-w-0 [&>div>div]:leading-snug",
+                  compact ? "py-2 [&>div]:px-1.5" : "py-2.5 [&>div]:px-2"
+                )}
+              >
                 <div>
-                  <Gauge className="mb-1.5 h-4 w-4 text-blue-600" aria-hidden="true" />
-                  <p className="text-[10px] text-slate-500">Kecepatan</p>
-                  <div className="mt-1 break-words font-semibold text-[#0c1e3a]">{!stale && !v.offline && hasSession ? (v.kecepatan ?? 0) + " km/h" : "—"}</div>
+                  <Gauge className={cn("text-blue-600", compact ? "mb-1 h-3.5 w-3.5" : "mb-1 h-4 w-4")} aria-hidden="true" />
+                  <p className="text-[9.5px] text-slate-500">Kecepatan</p>
+                  <div className={cn("mt-0.5 break-words font-semibold text-[#0c1e3a]", compact ? "text-[11px]" : "text-xs")}>
+                    {!stale && !v.offline && hasSession ? (v.kecepatan ?? 0) + " km/h" : "—"}
+                  </div>
                 </div>
                 <div>
-                  <MapPin className="mb-1.5 h-4 w-4 text-emerald-600" aria-hidden="true" />
-                  <p className="text-[10px] text-slate-500">Update GPS</p>
-                  <div className="mt-1 break-words font-semibold text-[#0c1e3a]">{minutesAgo(v.last_update)}</div>
+                  <MapPin className={cn("text-emerald-600", compact ? "mb-1 h-3.5 w-3.5" : "mb-1 h-4 w-4")} aria-hidden="true" />
+                  <p className="text-[9.5px] text-slate-500">Update GPS</p>
+                  <div className={cn("mt-0.5 break-words font-semibold text-[#0c1e3a]", compact ? "text-[11px]" : "text-xs")}>
+                    {minutesAgo(v.last_update)}
+                  </div>
                 </div>
                 <div>
-                  <Clock className="mb-1.5 h-4 w-4 text-blue-600" aria-hidden="true" />
-                  <p className="text-[10px] text-slate-500">App dibuka</p>
-                  <div className="mt-1 break-words font-semibold text-[#0c1e3a]">{v.last_open ? minutesAgo(v.last_open) : "—"}</div>
+                  <Clock className={cn("text-blue-600", compact ? "mb-1 h-3.5 w-3.5" : "mb-1 h-4 w-4")} aria-hidden="true" />
+                  <p className="text-[9.5px] text-slate-500">App dibuka</p>
+                  <div className={cn("mt-0.5 break-words font-semibold text-[#0c1e3a]", compact ? "text-[11px]" : "text-xs")}>
+                    {v.last_open ? minutesAgo(v.last_open) : "—"}
+                  </div>
                 </div>
               </div>
 
               {isPickup ? (
-                <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900 space-y-1.5">
-                  <div className="flex items-center justify-between gap-2">
+                <div
+                  className={cn(
+                    "rounded-lg border border-amber-200 bg-amber-50 font-semibold text-amber-900",
+                    compact ? "space-y-1 px-2.5 py-1.5 text-[11px]" : "space-y-1.5 px-3 py-2 text-xs"
+                  )}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-1.5">
                     <span className="font-bold text-amber-950">Muatan: {v.total_awb ?? 0} AWB</span>
-                    <span className="rounded bg-amber-200/70 px-2 py-0.5 text-[10px] font-bold text-amber-800 capitalize shrink-0">
+                    <span className="rounded bg-amber-200/70 px-1.5 py-0.5 text-[9.5px] font-bold text-amber-800 capitalize shrink-0">
                       {v.status || "Standby"}
                     </span>
                   </div>
-                  <a href={"/riwayat-pickup?driver=" + encodeURIComponent(v.nama_driver || "")} className="block text-center text-[10px] font-bold text-amber-800 hover:underline pt-0.5">
+                  <a
+                    href={"/riwayat-pickup?driver=" + encodeURIComponent(v.nama_driver || "")}
+                    className="block text-center text-[10px] font-bold text-amber-800 hover:underline pt-0.5"
+                  >
                     Lihat Riwayat Pickup Driver &rarr;
                   </a>
                 </div>
               ) : showKoli && v.session_online !== false && ((v.total_koli ?? 0) > 0 || (v.total_eceran ?? 0) > 0 || (v.total_high_value ?? 0) > 0) ? (
-                <div className="rounded-lg border border-amber-100 bg-amber-50 px-3 py-2.5 text-xs font-semibold text-amber-800">
+                <div
+                  className={cn(
+                    "rounded-lg border border-amber-100 bg-amber-50 font-semibold text-amber-800",
+                    compact ? "px-2.5 py-1.5 text-[11px]" : "px-3 py-2 text-xs"
+                  )}
+                >
                   Muatan: {[(v.total_koli ?? 0) > 0 ? v.total_koli + " koli" : null, (v.total_eceran ?? 0) > 0 ? v.total_eceran + " ecer" : null, (v.total_high_value ?? 0) > 0 ? v.total_high_value + " HV" : null].filter(Boolean).join(" · ")}
                 </div>
               ) : null}
             </div>
 
             {isCompleted ? (
-              <div className="border-t border-slate-100 pt-3 text-emerald-700">Rute selesai</div>
+              <div className="border-t border-slate-100 pt-2 text-emerald-700">Rute selesai</div>
             ) : eta && !v.offline && hasSession ? (
-              <div className="flex items-start gap-2.5 border-t border-slate-100 pt-3">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-600">
-                  <MapPin className="h-4 w-4" aria-hidden="true" />
+              <div className="flex items-start gap-2 border-t border-slate-100 pt-2">
+                <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blue-50 text-blue-600">
+                  <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
                 </div>
-                <div className="min-w-0 flex-1 space-y-1.5">
+                <div className="min-w-0 flex-1 space-y-1">
                   <div className="text-[10px] text-slate-500">Tujuan berikutnya</div>
                   <p className="break-words text-xs font-semibold leading-snug text-[#0c1e3a]">{eta.label}</p>
-                  <div className="flex flex-wrap gap-x-2 gap-y-1 text-[11px] text-slate-500">
+                  <div className="flex flex-wrap gap-x-2 gap-y-0.5 text-[10.5px] text-slate-500">
                     <span>{eta.km}</span>
                     <span>· ±{fmtDuration(eta.durationSeconds)}</span>
                   </div>
-                  <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-600">
-                    <Clock className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
+                  <div className="flex flex-wrap items-center gap-1 text-[10.5px] text-slate-600">
+                    <Clock className="h-3 w-3 text-slate-400" aria-hidden="true" />
                     <span>Estimasi tiba</span>
                     <span className="font-semibold text-[#0c1e3a]">{fmtArrival(eta.durationSeconds)} WIB</span>
                   </div>
@@ -626,7 +735,12 @@ function VehicleMarker({
             ) : null}
 
             {phone && (
-              <div className="[&>a]:w-full [&>a]:min-h-11 [&>a]:border [&>a]:border-emerald-600 [&>a]:bg-emerald-600 [&>a]:!text-white [&>a:hover]:bg-emerald-700">
+              <div
+                className={cn(
+                  "[&>a]:w-full [&>a]:border [&>a]:border-emerald-600 [&>a]:bg-emerald-600 [&>a]:!text-white [&>a:hover]:bg-emerald-700",
+                  compact ? "[&>a]:min-h-9 [&>a]:py-1.5 [&>a]:text-xs" : "[&>a]:min-h-10"
+                )}
+              >
                 <WhatsAppContact phone={phone} name={v.nama_driver} />
               </div>
             )}
@@ -1079,6 +1193,8 @@ function LiveMapView({
     setShow((s) => ({ ...s, [k]: !s[k] }));
 
   const [legendOpen, setLegendOpen] = useState(!fullscreen);
+  const legendRef = useRef<HTMLDivElement>(null);
+  const searchBoxRef = useRef<HTMLDivElement>(null);
 
   const uniqueVehicles = useMemo(() => {
     const seen = new Set<number>();
@@ -1364,8 +1480,37 @@ function LiveMapView({
     setFocusKey(`${it.type}:${it.id}:${ts}`);
   };
 
+  // Tutup dropdown Filter (di fullscreen/compact) & hasil pencarian saat tap di luar atau Escape
+  useEffect(() => {
+    if (!open && !(legendOpen && fullscreen)) return;
+    const onOutside = (e: PointerEvent) => {
+      const target = e.target as Node;
+      if (open && searchBoxRef.current && !searchBoxRef.current.contains(target)) {
+        setOpen(false);
+      }
+      if (legendOpen && fullscreen && legendRef.current && !legendRef.current.contains(target)) {
+        setLegendOpen(false);
+        onFilterOpenChange?.(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (open) setOpen(false);
+      if (legendOpen && fullscreen) {
+        setLegendOpen(false);
+        onFilterOpenChange?.(false);
+      }
+    };
+    document.addEventListener("pointerdown", onOutside, true);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onOutside, true);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open, legendOpen, fullscreen, onFilterOpenChange]);
+
   const layerControl = (
-      <div data-map-control="layers"
+      <div ref={legendRef} data-map-control="layers"
         className={cn(
           controlsContainer ? "relative rounded-md border bg-white text-xs" : "absolute z-10 rounded-md border bg-white/95 shadow-sm",
           fullscreen ? "px-3 py-2" : compact
@@ -1391,7 +1536,7 @@ function LiveMapView({
         </button>
 
         {legendOpen && (
-          <div className={fullscreen ? "absolute right-0 bottom-full mb-3 w-60 max-w-[calc(100vw-32px)] space-y-1 rounded-xl border bg-white p-3 shadow-lg lg:bottom-auto lg:top-full lg:mb-0 lg:mt-3" : compact ? "flex flex-col items-center gap-1" : "space-y-0.5"}>
+          <div className={fullscreen ? "absolute right-0 bottom-full mb-3 max-h-[min(20rem,50dvh)] w-60 max-w-[calc(100vw-32px)] space-y-1 overflow-y-auto overscroll-contain rounded-xl border bg-white p-3 shadow-lg lg:bottom-auto lg:top-full lg:mb-0 lg:mt-3" : compact ? "flex flex-col items-center gap-1" : "space-y-0.5"}>
             <LegendToggle compact={fullscreen ? false : compact} label="Truk" color="#1e3a5f" active={show.trucks} onClick={() => toggleLayer("trucks")} />
             <LegendToggle compact={fullscreen ? false : compact} label="Seller" color="#0284c7" active={show.sellers} onClick={() => toggleLayer("sellers")} />
             <LegendToggle compact={fullscreen ? false : compact} label="Implant" color="#10b981" active={show.implants} onClick={() => toggleLayer("implants")} />
@@ -1407,9 +1552,10 @@ function LiveMapView({
     <div className="relative h-full w-full">
       {/* Pencarian semua kategori → klik hasil buka popup */}
       <div
+        ref={searchBoxRef}
         className={cn(
           fullscreen ? "absolute left-3 bottom-20 z-20 lg:bottom-3" : "absolute left-3 bottom-3 z-20",
-          compact ? "w-40 max-w-[75%]" : "w-56 max-w-[75%]"
+          compact ? "w-44 max-w-[calc(100vw-6rem)] sm:w-52" : "w-56 max-w-[75%]"
         )}
       >
         <div className="relative">
@@ -1452,7 +1598,7 @@ function LiveMapView({
           )}
         </div>
         {open && ql && (
-          <div className="absolute bottom-full mb-1 max-h-72 w-full overflow-y-auto rounded-lg border border-slate-200 bg-white py-1 shadow-lg">
+          <div className="absolute bottom-full mb-1 max-h-[min(18rem,45dvh)] w-full overflow-y-auto overscroll-contain rounded-lg border border-slate-200 bg-white py-1 shadow-lg">
             {matches.length === 0 ? (
               <p className="px-3 py-2 text-xs text-slate-400">Tidak ditemukan</p>
             ) : (
@@ -1485,13 +1631,28 @@ function LiveMapView({
         zoomControl={false}
         maxBounds={TANGERANG_BOUNDS}
         maxBoundsViscosity={1.0}
-        className="h-full w-full"
+        className={cn("h-full w-full", fullscreen && "live-map-fullscreen")}
         style={{ zIndex: 0 }}
       >
         <ZoomControl position="bottomright" />
         <TileLayer url={TILE_URL} attribution={TILE_ATTRIBUTION} />
         <MapAutoResize />
-        <FitBounds vehicles={activeVehicles} sellers={sellers} implants={implants ?? []} gudang={gudangList} dropPoints={dropList} />
+        <FitBounds
+          vehicles={activeVehicles}
+          sellers={sellers}
+          implants={implants ?? []}
+          gudang={gudangList}
+          dropPoints={dropList}
+          hasRealData={
+            activeVehicles.length > 0 ||
+            (gudang?.length ?? 0) > 0 ||
+            dropList.length > 0 ||
+            sellers.length > 0 ||
+            (implants?.length ?? 0) > 0
+          }
+          selectedVehicleId={selectedVehicleId}
+          hasInitialFocus={Boolean(initialFocus)}
+        />
         <FocusSelected vehicles={activeVehicles} selectedVehicleId={selectedVehicleId} />
 
         {/* Gudang (Outgoing biru / DC ungu) — dinamis, bisa difilter */}
@@ -1507,7 +1668,7 @@ function LiveMapView({
                 icon={getGudangIcon(isOutgoing ? "#0ea5e9" : "#7c3aed", g.sisa_koli ?? g.koli ?? 0)}
                 focusKey={focusKey}
               >
-                <Popup autoPan={false}>   {/* ⬅️ INI — tambahkan autoPan={false} di sini */}
+                <Popup autoPan={true} keepInView={false} autoPanPaddingTopLeft={[12, 56]} autoPanPaddingBottomRight={[52, 16]}>   {/* ⬅️ INI — tambahkan autoPan={false} di sini */}
                   <div className={compact ? "min-w-[110px] text-xs" : "min-w-[180px] text-sm"}>
                     <p className={isOutgoing ? "font-semibold text-sky-600" : "font-semibold text-[#7c3aed]"}>
                       {isOutgoing ? "Gudang Outgoing" : "Distribution Center (DC)"}
@@ -1543,7 +1704,7 @@ function LiveMapView({
               icon={DROP_ICON}
               focusKey={focusKey}
             >
-              <Popup autoPan={false}>   {/* ⬅️ INI — tambahkan autoPan={false} di sini */}
+              <Popup autoPan={true} keepInView={false} autoPanPaddingTopLeft={[12, 56]} autoPanPaddingBottomRight={[52, 16]}>   {/* ⬅️ INI — tambahkan autoPan={false} di sini */}
                 <div className={compact ? "min-w-[120px] text-xs" : "min-w-[180px] text-sm"}>
                   <p className="font-semibold text-orange-600">
                     {p.nama_drop_point || `Gateway ${p.id_drop_point}`}
@@ -1585,7 +1746,7 @@ function LiveMapView({
               icon={getSellerIcon(s.status_pickup, null, "seller")}
               focusKey={focusKey}
             >
-              <Popup autoPan={false}>    {/* ⬅️ INI — tambahkan autoPan={false} di sini */}
+              <Popup autoPan={true} keepInView={false} autoPanPaddingTopLeft={[12, 56]} autoPanPaddingBottomRight={[52, 16]}>    {/* ⬅️ INI — tambahkan autoPan={false} di sini */}
                 <div className={compact ? "min-w-[140px] text-xs" : "min-w-[200px] text-sm"}>
                   {s.nama_seller && (
                     <p className="w-full break-words font-semibold text-emerald-700">
@@ -1638,7 +1799,7 @@ function LiveMapView({
               icon={getSellerIcon(s.status_pickup, s.sisa_barang ?? s.jumlah_barang ?? 0, "implant")}
               focusKey={focusKey}
             >
-              <Popup autoPan={false}>
+              <Popup autoPan={true} keepInView={false} autoPanPaddingTopLeft={[12, 56]} autoPanPaddingBottomRight={[52, 16]}>
                 <div className={compact ? "min-w-[140px] text-xs" : "min-w-[200px] text-sm"}>
                   {s.nama_implant && (
                     <p className="w-full break-words font-semibold text-amber-700">
@@ -1749,7 +1910,7 @@ function LiveMapView({
               position={[activeRoute.next.point.lat, activeRoute.next.point.lng]}
               icon={activeRoute.next.point.icon}
             >
-              <Popup autoPan={false}>
+              <Popup autoPan={true} keepInView={false} autoPanPaddingTopLeft={[12, 56]} autoPanPaddingBottomRight={[52, 16]}>
                 <p className="text-xs font-semibold text-emerald-700">
                   {activeRoute.next.point.label}
                 </p>

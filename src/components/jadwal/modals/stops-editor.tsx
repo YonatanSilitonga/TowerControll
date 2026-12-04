@@ -41,16 +41,16 @@ export function StopsEditor({
 }: StopsEditorProps) {
   return (
     <div className="space-y-3 pt-2">
-      <div className="flex items-center justify-between">
-        <label className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-          Urutan Stop Rute Tempat Perjalanan ({stops.length}):
+      <div className="flex items-center justify-between gap-2">
+        <label className="min-w-0 text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+          Urutan Stop Rute ({stops.length}):
         </label>
         <button
           type="button"
           onClick={onAddStop}
-          className="inline-flex items-center gap-1 rounded-lg bg-[#0c1e3a]/10 px-2.5 py-1 text-xs font-bold text-[#0c1e3a] hover:bg-[#0c1e3a]/20 dark:text-slate-400"
+          className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg bg-[#0c1e3a]/10 px-2.5 py-1.5 text-xs font-bold text-[#0c1e3a] hover:bg-[#0c1e3a]/20 dark:text-slate-200"
         >
-          <Plus className="h-3.5 w-3.5" /> Tambah Stop
+          <Plus className="h-3.5 w-3.5 shrink-0" /> Tambah Stop
         </button>
       </div>
 

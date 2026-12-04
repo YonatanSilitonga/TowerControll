@@ -4,6 +4,7 @@ import { WhatsAppContact } from "@/components/armada/whatsapp-contact";
 import { useState, useEffect, useRef, useCallback, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { swal } from "@/lib/swal";
+import { AdminPortalDropdown } from "../_components/portal-dropdown";
 import {
   Plus, Pencil, Trash2, Search, X, Loader2, Phone,
   UserCog, CheckCircle2, AlertTriangle, ChevronDown, Check, Eye,
@@ -140,19 +141,15 @@ function CustomSelect({ value, onChange, options, placeholder, hasError }: {
 }) {
   const [open, setOpen] = useState(false);
   const selected = options.find((o) => o.value === value);
-  const dropdownRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const close = useCallback(() => setOpen(false), []);
 
-  useEffect(() => {
-    if (open && dropdownRef.current) {
-      requestAnimationFrame(() => {
-        dropdownRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-      });
-    }
-  }, [open]);
   return (
     <div className="relative">
       <button
+        ref={triggerRef}
         type="button"
+        aria-expanded={open}
         onClick={() => setOpen((p) => !p)}
         className={cn(
           "flex h-11 w-full items-center justify-between rounded-lg border bg-white px-3.5 text-sm text-slate-700 outline-none transition-all dark:bg-slate-800 dark:text-white",
@@ -171,32 +168,27 @@ function CustomSelect({ value, onChange, options, placeholder, hasError }: {
         </span>
         <ChevronDown className={cn("h-4 w-4 shrink-0 text-slate-400 transition-transform duration-200", open && "rotate-180")} />
       </button>
-      {open && (
-        <>
-          <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
-          <div ref={dropdownRef} className="absolute z-20 mt-1 w-full overflow-hidden rounded-lg border border-slate-200 bg-white shadow-lg dark:border-slate-700 dark:bg-slate-800 animate-in fade-in zoom-in-95 duration-150">
-            <div className="p-1">
-              {options.map((opt) => (
-                <button
-                  key={opt.value}
-                  type="button"
-                  onClick={() => { onChange(opt.value); setOpen(false); }}
-                  className={cn(
-                    "flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-sm transition-colors",
-                    value === opt.value
-                      ? "bg-[#FEA103]/10 font-semibold text-[#E09102] dark:text-[#FEA103]"
-                      : "text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-700/60"
-                  )}
-                >
-                  {STATUS_DOT[opt.value] && <span className={cn("h-2 w-2 shrink-0 rounded-full", STATUS_DOT[opt.value])} />}
-                  <span className="flex-1 text-left">{opt.label}</span>
-                  {value === opt.value && <Check className="h-3.5 w-3.5 shrink-0 text-[#FEA103]" />}
-                </button>
-              ))}
-            </div>
-          </div>
-        </>
-      )}
+      <AdminPortalDropdown open={open} triggerRef={triggerRef} onClose={close}>
+        <div className="p-1">
+          {options.map((opt) => (
+            <button
+              key={opt.value}
+              type="button"
+              onClick={() => { onChange(opt.value); setOpen(false); }}
+              className={cn(
+                "flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-sm transition-colors",
+                value === opt.value
+                  ? "bg-[#FEA103]/10 font-semibold text-[#E09102] dark:text-[#FEA103]"
+                  : "text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-700/60"
+              )}
+            >
+              {STATUS_DOT[opt.value] && <span className={cn("h-2 w-2 shrink-0 rounded-full", STATUS_DOT[opt.value])} />}
+              <span className="flex-1 text-left">{opt.label}</span>
+              {value === opt.value && <Check className="h-3.5 w-3.5 shrink-0 text-[#FEA103]" />}
+            </button>
+          ))}
+        </div>
+      </AdminPortalDropdown>
     </div>
   );
 }
@@ -389,18 +381,24 @@ export function DriverCrudPage({ tipe = "reguler" }: { tipe?: "reguler" | "picku
     ? `Perbarui data pengemudi`
     : `Isi form berikut · tambah profil driver ${isPickup ? "pickup" : "reguler"}`;
 
+  const statusCounts = {
+    ALL: data.length,
+    aktif: data.filter((d) => (d.status_driver ?? "").toLowerCase() === "aktif").length,
+    nonaktif: data.filter((d) => (d.status_driver ?? "").toLowerCase() !== "aktif").length,
+  };
+
   return (
     <>
       <PageHeader
         title={`Driver ${isPickup ? "Pickup" : "Reguler"} (${processed.length})`}
         description={isPickup ? "Kelola master data pengemudi pickup barang" : "Kelola master data pengemudi armada logistik"}
         actions={
-          <div className="flex items-center gap-2">
-            <Button variant="outline" onClick={handleExportExcel} className="border-emerald-200 bg-emerald-50 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 hover:text-emerald-800">
+          <div className="flex w-full items-center gap-2 sm:w-auto">
+            <Button variant="outline" onClick={handleExportExcel} className="flex-1 sm:flex-none border-emerald-200 bg-emerald-50 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 hover:text-emerald-800">
               <FileSpreadsheet className="mr-1.5 h-4 w-4 text-emerald-600" />
               Ekspor Excel
             </Button>
-            <Button onClick={openCreate} className="bg-[#FEA103] text-xs font-semibold text-white shadow-sm hover:bg-[#E09102]">
+            <Button onClick={openCreate} className="flex-1 sm:flex-none bg-[#FEA103] text-xs font-semibold text-white shadow-sm hover:bg-[#E09102]">
               <Plus className="mr-1.5 h-4 w-4 text-white" />
               Tambah Driver
             </Button>
@@ -408,22 +406,77 @@ export function DriverCrudPage({ tipe = "reguler" }: { tipe?: "reguler" | "picku
         }
       />
 
-      {/* ── Control Bar ── */}
-      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="relative w-full sm:w-64 shrink-0">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-          <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Cari driver..." className="min-h-[36px] h-9 pl-9 text-xs" />
-        </div>
-        <div className="flex flex-1 items-center gap-1.5 overflow-x-auto rounded-md border border-slate-200 bg-slate-50 p-1 dark:border-slate-700 dark:bg-slate-800 sm:ml-auto sm:flex-none">
-          <Filter className="ml-1 h-3.5 w-3.5 shrink-0 text-slate-400" />
-          {[{ value: "ALL", label: "Semua" }, { value: "aktif", label: "Aktif" }, { value: "nonaktif", label: "Nonaktif" }].map((opt) => (
-            <button key={opt.value} onClick={() => setStatusFilter(opt.value)}
-              className={cn("whitespace-nowrap rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors",
-                statusFilter === opt.value ? "bg-[#FEA103] text-white" : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700"
-              )}>
-              {opt.label}
+      {/* ── Control Bar (Seragam dengan Users & Roles) ── */}
+      <div className="mb-4 flex flex-col gap-2.5 rounded-xl border border-slate-200 bg-white p-3 shadow-2xs dark:border-slate-800 dark:bg-slate-900 md:flex-row md:items-center md:justify-between">
+        <div className="relative min-w-0 flex-1 md:max-w-xs">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+          <Input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Cari driver..."
+            className="h-9 pl-8 pr-8 text-xs"
+          />
+          {search && (
+            <button
+              type="button"
+              onClick={() => setSearch("")}
+              aria-label="Hapus pencarian"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800"
+            >
+              <X className="h-3.5 w-3.5" />
             </button>
-          ))}
+          )}
+        </div>
+
+        <div className="flex flex-col gap-2 md:flex-row md:items-center">
+          <div className="grid w-full grid-cols-3 items-center gap-1 rounded-lg bg-slate-100 p-1 text-xs dark:bg-slate-800 md:flex md:w-auto">
+            <Filter className="ml-1.5 hidden h-3.5 w-3.5 shrink-0 text-slate-400 md:block" />
+            {(
+              [
+                { value: "ALL", label: "Semua", count: statusCounts.ALL },
+                { value: "aktif", label: "Aktif", count: statusCounts.aktif },
+                { value: "nonaktif", label: "Nonaktif", count: statusCounts.nonaktif },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.value}
+                type="button"
+                onClick={() => setStatusFilter(opt.value)}
+                className={cn(
+                  "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-semibold transition-all",
+                  statusFilter === opt.value
+                    ? "bg-[#FEA103] text-white shadow-xs font-bold"
+                    : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+                )}
+              >
+                <span>{opt.label}</span>
+                <span
+                  className={cn(
+                    "rounded-full px-1.5 py-0.2 font-mono text-[10px] tabular-nums",
+                    statusFilter === opt.value
+                      ? "bg-white/20 text-white"
+                      : "bg-slate-200/60 text-slate-500 dark:bg-slate-700/60 dark:text-slate-400"
+                  )}
+                >
+                  {opt.count}
+                </span>
+              </button>
+            ))}
+          </div>
+
+          {(statusFilter !== "ALL" || search.trim() !== "") && (
+            <button
+              type="button"
+              onClick={() => {
+                setStatusFilter("ALL");
+                setSearch("");
+              }}
+              className="inline-flex h-9 shrink-0 items-center justify-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-3 text-xs font-semibold text-rose-600 transition-colors hover:bg-rose-100 dark:border-rose-500/20 dark:bg-rose-500/10 dark:text-rose-400"
+            >
+              <X className="h-3.5 w-3.5" />
+              Reset
+            </button>
+          )}
         </div>
       </div>
 

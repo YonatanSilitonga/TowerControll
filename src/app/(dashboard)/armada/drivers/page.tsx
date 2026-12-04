@@ -4,7 +4,8 @@ import { WhatsAppContact } from "@/components/armada/whatsapp-contact";
 import dynamic from "next/dynamic";
 import { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
-import { LocateFixed, MapPin, Phone } from "lucide-react";
+import Link from "next/link";
+import { LocateFixed, MapPin, Maximize2, Phone } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { InfoTip } from "@/components/ui/info-tip";
@@ -190,13 +191,27 @@ export default function DriversPage() {
               <CardTitle className="flex items-center gap-2 text-sm font-semibold">
                 <MapPin className="h-4 w-4 text-[#0c1e3a]" /> Peta Driver
                 <InfoTip text="Posisi realtime driver" />
-                <span className="ml-auto text-xs font-normal text-slate-400">
-                  {liveVehicles.length} live
-                </span>
+                <div className="ml-auto flex items-center gap-2">
+                  <span className="text-xs font-normal text-slate-400">
+                    {liveVehicles.length} live
+                  </span>
+                  <Link
+                    href={
+                      selectedDriver?.id_kendaraan
+                        ? `/armada/live-map?kendaraan=${selectedDriver.id_kendaraan}`
+                        : "/armada/live-map"
+                    }
+                    title="Buka di Live Maps layar penuh"
+                    className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
+                  >
+                    <Maximize2 className="h-3 w-3" />
+                    <span className="hidden sm:inline">Perbesar</span>
+                  </Link>
+                </div>
               </CardTitle>
             </CardHeader>
-            {/* Tinggi sama dengan seller: h-[280px] */}
-            <CardContent className="h-[280px] p-0">
+            {/* Tinggi diperlega agar popup driver muat utuh */}
+            <CardContent className="h-[360px] lg:h-[380px] p-0">
               <LiveMap
                 compact
                 vehicles={liveVehicles}

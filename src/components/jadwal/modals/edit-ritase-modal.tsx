@@ -287,9 +287,9 @@ export function EditRitaseModal({
   if (!editingRitase) return null;
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/60 p-3 sm:p-4 backdrop-blur-sm">
-      <div className="w-full max-w-xl max-h-[90vh] flex flex-col rounded-lg bg-white p-4 sm:p-5 dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-        <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
+    <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-slate-900/60 p-0 sm:p-4 backdrop-blur-sm">
+      <div className="w-full max-w-xl max-h-[92dvh] flex flex-col overflow-hidden rounded-t-2xl sm:rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl">
+        <div className="flex shrink-0 items-center justify-between border-b border-slate-100 px-4 py-3.5 sm:px-5 dark:border-slate-800">
           <div className="min-w-0">
             <h3 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white truncate">
               Edit Ritase &amp; Rute Perjalanan - {editingRitase.kode_ritase}
@@ -302,15 +302,16 @@ export function EditRitaseModal({
           <button
             type="button"
             onClick={askCancelEdit}
-            className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+            className="shrink-0 rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
         <form
+          id="edit-ritase-form"
           onSubmit={handleSaveEdit}
-          className="flex-1 overflow-y-auto mt-4 space-y-5 pr-1"
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-5 space-y-5"
         >
           {editingRitase.status === "berjalan" && !isWhisnu && (
             <div className="flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 dark:border-amber-800 dark:bg-amber-950/40">
@@ -494,31 +495,32 @@ export function EditRitaseModal({
               </div>
             </div>
           )}
-
-          <div className="mt-6 flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-3 pt-3 border-t border-slate-100 dark:border-slate-800">
-            <button
-              type="button"
-              onClick={askCancelEdit}
-              className="rounded-md border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
-            >
-              Batal
-            </button>
-            <button
-              type="submit"
-              disabled={updateMutation.isPending}
-              className="inline-flex items-center justify-center gap-2 rounded-md bg-[#FEA103] px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-[#E09102] disabled:opacity-50"
-            >
-              {updateMutation.isPending ? (
-                <>
-                  <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-                  <span>Menyimpan Rute...</span>
-                </>
-              ) : (
-                <span>Simpan Perubahan Rute</span>
-              )}
-            </button>
-          </div>
         </form>
+
+        <div className="shrink-0 grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2.5 border-t border-slate-100 bg-white px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-5 dark:border-slate-800 dark:bg-slate-900">
+          <button
+            type="button"
+            onClick={askCancelEdit}
+            className="rounded-lg border border-slate-200 px-4 py-2.5 sm:py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+          >
+            Batal
+          </button>
+          <button
+            type="submit"
+            form="edit-ritase-form"
+            disabled={updateMutation.isPending}
+            className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#FEA103] px-4 py-2.5 sm:py-2 text-xs font-bold text-white shadow-sm hover:bg-[#E09102] disabled:opacity-50"
+          >
+            {updateMutation.isPending ? (
+              <>
+                <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                <span>Menyimpan...</span>
+              </>
+            ) : (
+              <span>Simpan Perubahan Rute</span>
+            )}
+          </button>
+        </div>
       </div>
     </div>
   );

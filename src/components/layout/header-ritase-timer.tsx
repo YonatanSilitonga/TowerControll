@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState, useMemo } from "react";
-import { Clock, AlertTriangle, AlertCircle, CheckCircle2 } from "lucide-react";
+import { useEffect, useState, useMemo, useRef } from "react";
+import { Clock, AlertTriangle, AlertCircle, CheckCircle2, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAdminMasterOptions } from "@/hooks/use-admin-ritase";
 
@@ -181,14 +181,14 @@ export function formatDuration(ms: number): string {
 }
 
 /** Chip ritase dengan visual executive badge */
-function RitChip({ rit }: { rit: ActiveRitStatus }) {
+function RitChip({ rit, compactLabel = false }: { rit: ActiveRitStatus; compactLabel?: boolean }) {
   const isCritical = rit.alertLevel === "critical";
   const isWarning = rit.alertLevel === "warning";
 
   return (
     <div
       className={cn(
-        "flex shrink-0 select-none items-center gap-1 rounded-lg border px-1.5 py-0.5 transition-all sm:gap-1.5 sm:px-2",
+        "flex items-center gap-1 sm:gap-1.5 px-1.5 sm:px-2 py-0.5 rounded-lg border transition-all select-none shrink-0",
         isCritical
           ? "bg-rose-500/10 border-rose-500/30 text-rose-700 dark:text-rose-300"
           : isWarning
@@ -217,14 +217,13 @@ function RitChip({ rit }: { rit: ActiveRitStatus }) {
 
       {/* Nama Rit */}
       <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-900 dark:text-slate-100">
-        <span className="sm:hidden">R{rit.definition.id}</span>
-        <span className="hidden sm:inline">{rit.definition.name}</span>
+        {compactLabel ? `R${rit.definition.id}` : rit.definition.name}
       </span>
 
       {/* Countdown Timer */}
       <span
         className={cn(
-          "font-mono text-[10px] font-bold tabular-nums sm:text-[11px]",
+          "font-mono text-[10px] sm:text-[11px] font-bold tabular-nums",
           isCritical
             ? "text-rose-600 dark:text-rose-400"
             : isWarning
@@ -254,12 +253,29 @@ function RitChip({ rit }: { rit: ActiveRitStatus }) {
 
 export function HeaderRitaseTimer() {
   const [now, setNow] = useState<Date>(() => new Date());
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
   const { data: masterOptions } = useAdminMasterOptions();
 
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(timer);
   }, []);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const handleOutside = (event: MouseEvent | TouchEvent) => {
+      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+        setMobileMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("touchstart", handleOutside);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("touchstart", handleOutside);
+    };
+  }, [mobileMenuOpen]);
 
   const schedules = useMemo(
     () => schedulesFromConfig(masterOptions?.jam_ritase),
@@ -282,6 +298,20 @@ export function HeaderRitaseTimer() {
       ];
     });
   }, [now, schedules]);
+
+  // Rit paling mendesak untuk ditampilkan di layar sempit (< sm)
+  const primaryRit = useMemo<ActiveRitStatus | null>(() => {
+    if (activeRits.length === 0) return null;
+    const priority: Record<AlertLevel, number> = {
+      critical: 0,
+      warning: 1,
+      normal: 2,
+      expired: 3,
+    };
+    return [...activeRits].sort(
+      (a, b) => priority[a.alertLevel] - priority[b.alertLevel] || a.remainingMs - b.remainingMs
+    )[0];
+  }, [activeRits]);
 
   // Jam HH:MM
   const hoursStr = useMemo(() => String(now.getHours()).padStart(2, "0"), [now]);
@@ -307,56 +337,115 @@ export function HeaderRitaseTimer() {
   const hasWarning = activeRits.some((r) => r.alertLevel === "warning");
 
   return (
-    <div
-      className={cn(
-        "flex min-w-0 max-w-full flex-1 flex-col items-start gap-1 rounded-xl border px-2 py-1.5 whitespace-nowrap text-xs transition-all duration-300 shadow-xs backdrop-blur-md",
-        "sm:flex-none sm:flex-row sm:items-center sm:gap-2 sm:px-2.5 sm:py-1",
-        hasCritical
-          ? "border-rose-300 dark:border-rose-900 bg-rose-50/80 dark:bg-rose-950/40 ring-1 ring-rose-500/20"
-          : hasWarning
-          ? "border-amber-300 dark:border-amber-900 bg-amber-50/80 dark:bg-amber-950/40 ring-1 ring-amber-500/20"
-          : "border-slate-200/90 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90"
-      )}
-    >
-      {/* ── SEKSI 1: JAM & TANGGAL (PROFESSIONAL EXECUTIVE STYLE) ── */}
-      <div className="flex items-center gap-2 shrink-0">
-        <div className="flex items-center justify-center w-6 h-6 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200/60 dark:border-slate-700/60">
-          <Clock className="h-3.5 w-3.5 text-slate-600 dark:text-slate-300" />
+    <div ref={containerRef} className="relative min-w-0 max-w-full">
+      <div
+        className={cn(
+          "inline-flex items-center gap-1.5 sm:gap-2 rounded-xl border px-2 sm:px-2.5 py-1 transition-all duration-300 shadow-xs",
+          "max-w-full whitespace-nowrap text-xs shrink min-w-0 backdrop-blur-md",
+          hasCritical
+            ? "border-rose-300 dark:border-rose-900 bg-rose-50/80 dark:bg-rose-950/40 ring-1 ring-rose-500/20"
+            : hasWarning
+            ? "border-amber-300 dark:border-amber-900 bg-amber-50/80 dark:bg-amber-950/40 ring-1 ring-amber-500/20"
+            : "border-slate-200/90 dark:border-slate-800 bg-white/90 dark:bg-slate-900/90"
+        )}
+      >
+        {/* ── SEKSI 1: JAM & TANGGAL (PROFESSIONAL EXECUTIVE STYLE) ── */}
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div className="hidden sm:flex items-center justify-center w-6 h-6 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200/60 dark:border-slate-700/60">
+            <Clock className="h-3.5 w-3.5 text-slate-600 dark:text-slate-300" />
+          </div>
+
+          <div className="flex items-baseline gap-1.5">
+            {/* Jam Digital */}
+            <span className="font-mono text-[12px] sm:text-[13px] font-extrabold tracking-tight text-slate-900 dark:text-white tabular-nums">
+              {hoursStr}
+              <span className="animate-pulse text-slate-400 dark:text-slate-500">:</span>
+              {minutesStr}
+            </span>
+
+            {/* Tanggal */}
+            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 hidden sm:inline md:hidden">
+              {dateShort}
+            </span>
+            <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 hidden md:inline">
+              {dateLong}
+            </span>
+          </div>
         </div>
 
-        <div className="flex items-baseline gap-1.5">
-          {/* Jam Digital */}
-          <span className="font-mono text-[13px] font-extrabold tracking-tight text-slate-900 dark:text-white tabular-nums">
-            {hoursStr}
-            <span className="animate-pulse text-slate-400 dark:text-slate-500">:</span>
-            {minutesStr}
-          </span>
+        {/* ── SEPARATOR DIVIDER ── */}
+        <div className="h-3.5 sm:h-4 w-px bg-slate-200 dark:bg-slate-700 shrink-0" />
 
-          {/* Tanggal */}
-          <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 hidden sm:inline md:hidden">
-            {dateShort}
-          </span>
-          <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 hidden md:inline">
-            {dateLong}
-          </span>
-        </div>
+        {/* ── SEKSI 2: STATUS RITASE ── */}
+        {activeRits.length === 0 ? (
+          <div className="flex items-center gap-1 px-1.5 sm:px-2 py-0.5 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60 text-[10px] sm:text-[11px] font-medium text-slate-500 dark:text-slate-400 shrink-0">
+            <CheckCircle2 className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-emerald-500" />
+            <span>Jeda</span>
+            <span className="hidden sm:inline">Ritase</span>
+          </div>
+        ) : (
+          <>
+            {/* Mobile (< sm): tampilkan 1 rit paling mendesak + tombol expand jika > 1 rit */}
+            <div className="flex sm:hidden items-center gap-1 shrink-0">
+              {primaryRit && (
+                <button
+                  type="button"
+                  onClick={() => activeRits.length > 1 && setMobileMenuOpen((v) => !v)}
+                  aria-expanded={activeRits.length > 1 ? mobileMenuOpen : undefined}
+                  aria-label="Lihat semua ritase aktif"
+                  className={cn(
+                    "inline-flex items-center gap-1 rounded-lg",
+                    activeRits.length > 1 && "cursor-pointer active:scale-95 transition-transform"
+                  )}
+                >
+                  <RitChip rit={primaryRit} compactLabel />
+                  {activeRits.length > 1 && (
+                    <span className="inline-flex items-center gap-0.5 rounded-md bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 text-[10px] font-bold text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700">
+                      +{activeRits.length - 1}
+                      <ChevronDown className={cn("h-2.5 w-2.5 transition-transform", mobileMenuOpen && "rotate-180")} />
+                    </span>
+                  )}
+                </button>
+              )}
+            </div>
+
+            {/* Tablet & Desktop (>= sm): tampilkan semua rit aktif */}
+            <div className="hidden sm:flex items-center gap-1.5 shrink-0">
+              {activeRits.map((rit) => (
+                <RitChip key={rit.definition.id} rit={rit} />
+              ))}
+            </div>
+          </>
+        )}
       </div>
 
-      {/* ── SEPARATOR DIVIDER ── */}
-      <div className="h-px w-full shrink-0 bg-slate-200 dark:bg-slate-700 sm:h-4 sm:w-px" />
-
-      {/* ── SEKSI 2: STATUS RITASE ── */}
-      {activeRits.length === 0 ? (
-        <div className="flex shrink-0 items-center gap-1.5 rounded-lg border border-slate-200/60 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-500 dark:border-slate-700/60 dark:bg-slate-800/60 dark:text-slate-400">
-          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
-          <span className="sm:hidden">Jeda</span>
-          <span className="hidden sm:inline">Jeda Ritase</span>
-        </div>
-      ) : (
-        <div className="no-scrollbar flex w-full items-center gap-1.5 overflow-x-auto pb-0.5 sm:w-auto sm:shrink-0 sm:pb-0">
-          {activeRits.map((rit) => (
-            <RitChip key={rit.definition.id} rit={rit} />
-          ))}
+      {/* Popover detail semua ritase aktif khusus mobile */}
+      {mobileMenuOpen && activeRits.length > 1 && (
+        <div className="sm:hidden absolute left-0 top-full mt-1.5 z-50 w-60 rounded-xl border border-slate-200 bg-white p-2.5 shadow-xl dark:border-slate-700 dark:bg-slate-900">
+          <div className="mb-1.5 flex items-center justify-between border-b border-slate-100 pb-1.5 dark:border-slate-800">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+              Ritase Aktif ({activeRits.length})
+            </span>
+            <span className="text-[10px] text-slate-400">{dateShort}</span>
+          </div>
+          <div className="space-y-1.5">
+            {activeRits.map((rit) => (
+              <div
+                key={rit.definition.id}
+                className="flex items-center justify-between gap-2 rounded-lg bg-slate-50/80 px-2 py-1.5 dark:bg-slate-800/60"
+              >
+                <div className="min-w-0">
+                  <p className="text-[11px] font-bold text-slate-800 dark:text-slate-100">
+                    {rit.definition.name}
+                  </p>
+                  <p className="font-mono text-[9px] text-slate-400">
+                    {rit.definition.timeRange} WIB
+                  </p>
+                </div>
+                <RitChip rit={rit} />
+              </div>
+            ))}
+          </div>
         </div>
       )}
     </div>

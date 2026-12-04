@@ -2,16 +2,13 @@
 
 import { useMemo, useState } from "react";
 import {
-  Calendar,
-  Loader2,
   PackageCheck,
-  RefreshCw,
   Search,
   Truck,
 } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { DateFilterActions } from "@/components/ui/date-toolbar";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDropperDilayani } from "@/hooks/use-dropper";
@@ -43,24 +40,24 @@ function SummaryCard({
         accent && "border-[#0c1e3a]/15 bg-[#0c1e3a] text-white"
       )}
     >
-      <CardContent className="p-4">
+      <CardContent className="p-3 sm:p-4">
         <div className="flex items-center justify-between gap-2">
           <p
             className={cn(
-              "text-[11px] font-bold uppercase tracking-wider",
+              "text-[10px] sm:text-[11px] font-bold uppercase tracking-wider",
               accent ? "text-white/60" : "text-slate-400"
             )}
           >
             {label}
           </p>
           <Truck
-            className={cn("h-4 w-4", accent ? "text-white/40" : "text-slate-300")}
+            className={cn("h-4 w-4 shrink-0", accent ? "text-white/40" : "text-slate-300")}
           />
         </div>
-        <div className="mt-2 flex items-baseline gap-1.5">
+        <div className="mt-1.5 sm:mt-2 flex items-baseline gap-1.5">
           <span
             className={cn(
-              "text-2xl font-black tabular-nums",
+              "text-xl sm:text-2xl font-black tabular-nums",
               accent ? "text-white" : "text-slate-900"
             )}
           >
@@ -68,23 +65,23 @@ function SummaryCard({
           </span>
           <span
             className={cn(
-              "text-xs font-semibold",
+              "text-[11px] sm:text-xs font-semibold",
               accent ? "text-white/60" : "text-slate-500"
             )}
           >
             AWB
           </span>
         </div>
-        <p className={cn("mt-1 text-[11px]", accent ? "text-white/60" : "text-slate-500")}>
+        <p className={cn("mt-1 truncate text-[10px] sm:text-[11px]", accent ? "text-white/60" : "text-slate-500")}>
           {formatNumber(hv)} HV · {formatNumber(entries)} input
         </p>
         <p
           className={cn(
-            "mt-1 text-[11px] font-semibold",
+            "mt-1 truncate text-[10px] sm:text-[11px] font-semibold",
             accent ? "text-white/80" : "text-slate-700"
           )}
         >
-          Total gabungan: {formatNumber(awb + hv)}
+          Gabungan: {formatNumber(awb + hv)}
         </p>
       </CardContent>
     </Card>
@@ -125,33 +122,14 @@ export function DropperReport() {
           { label: "Muatan Dropper" },
         ]}
         actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="relative">
-              <Calendar className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-              <Input
-                type="date"
-                value={tanggal}
-                max={today}
-                onChange={(event) => setTanggal(event.target.value || today)}
-                className="h-9 w-[150px] pl-8"
-                aria-label="Tanggal laporan muatan dropper"
-              />
-            </div>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => void query.refetch()}
-              disabled={query.isFetching}
-            >
-              {query.isFetching ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <RefreshCw className="h-3.5 w-3.5" />
-              )}
-              Muat ulang
-            </Button>
-          </div>
+          <DateFilterActions
+            value={tanggal}
+            onChange={setTanggal}
+            max={today}
+            onRefresh={() => void query.refetch()}
+            isFetching={query.isFetching}
+            ariaLabel="Tanggal laporan muatan dropper"
+          />
         }
       />
 

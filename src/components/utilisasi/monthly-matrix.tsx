@@ -40,7 +40,7 @@ export function MonthlyMatrix({ groups, onDrill }: Props) {
       <table className="min-w-full text-sm">
         <thead>
           <tr className="border-b-2 border-slate-200 bg-slate-50/80 dark:bg-slate-900/60">
-            <th className="sticky left-0 z-20 min-w-[190px] bg-slate-50/95 px-4 py-2 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500 backdrop-blur dark:bg-slate-900/95">
+            <th className="sticky left-0 z-20 min-w-[126px] max-w-[138px] border-r border-slate-200/80 bg-slate-50/95 px-2.5 py-2 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500 backdrop-blur dark:border-slate-800 dark:bg-slate-900/95 sm:min-w-[190px] sm:max-w-none sm:px-4">
               Kendaraan
             </th>
             {groups.map((g) => (
@@ -53,9 +53,9 @@ export function MonthlyMatrix({ groups, onDrill }: Props) {
         <tbody>
           {vehicles.map((v) => (
             <tr key={v.id_kendaraan} className="border-b border-slate-100 last:border-b-0 dark:border-slate-800">
-              <td className="sticky left-0 z-10 bg-card px-4 py-2">
-                <p className="font-mono text-xs font-bold text-[#0c1e3a] dark:text-white">{v.plat_nomor}</p>
-                <p className="text-[10px] text-slate-400">
+              <td className="sticky left-0 z-10 max-w-[138px] border-r border-slate-100 bg-card px-2.5 py-2 dark:border-slate-800 sm:max-w-none sm:px-4">
+                <p className="truncate font-mono text-[11px] font-bold text-[#0c1e3a] dark:text-white sm:text-xs">{v.plat_nomor}</p>
+                <p className="truncate text-[9px] text-slate-400 sm:text-[10px]">
                   {v.jenis_kendaraan || "-"} · {formatNumber(v.capacity_min)}–{formatNumber(v.capacity_max)} {unitOf(v.metric)}
                 </p>
               </td>

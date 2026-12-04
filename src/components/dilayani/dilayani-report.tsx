@@ -2,18 +2,15 @@
 
 import { useMemo, useState } from "react";
 import {
-  Calendar,
-  Loader2,
   MapPin,
   Package,
-  RefreshCw,
   Search,
   Store,
   X,
 } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { DateFilterActions } from "@/components/ui/date-toolbar";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -70,19 +67,19 @@ function SummaryCard({
         accent && "border-[#0c1e3a]/15 bg-[#0c1e3a] text-white"
       )}
     >
-      <CardContent className="p-4">
+      <CardContent className="p-3 sm:p-4">
         <p
           className={cn(
-            "text-[11px] font-bold uppercase tracking-wider",
+            "text-[10px] sm:text-[11px] font-bold uppercase tracking-wider",
             accent ? "text-white/60" : "text-slate-400"
           )}
         >
           {label}
         </p>
-        <div className="mt-2 flex items-baseline gap-1.5">
+        <div className="mt-1.5 sm:mt-2 flex items-baseline gap-1.5">
           <span
             className={cn(
-              "text-2xl font-black tabular-nums",
+              "text-xl sm:text-2xl font-black tabular-nums",
               accent ? "text-white" : "text-slate-900"
             )}
           >
@@ -90,14 +87,14 @@ function SummaryCard({
           </span>
           <span
             className={cn(
-              "text-xs font-semibold",
+              "text-[11px] sm:text-xs font-semibold",
               accent ? "text-white/60" : "text-slate-500"
             )}
           >
             AWB
           </span>
         </div>
-        <p className={cn("mt-1 text-[11px]", accent ? "text-white/60" : "text-slate-500")}>
+        <p className={cn("mt-1 truncate text-[10px] sm:text-[11px]", accent ? "text-white/60" : "text-slate-500")}>
           {formatNumber(totalMuatan)} AWB total muatan
         </p>
       </CardContent>
@@ -174,7 +171,7 @@ function DetailPanel({
           </div>
         ) : (
           <>
-            <div className="mt-4 grid gap-2 sm:grid-cols-3">
+            <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
               <DetailStat
                 label="AWB Tanggal"
                 value={formatNumber(detail.total_awb_tanggal)}
@@ -185,23 +182,25 @@ function DetailPanel({
                 value={formatNumber(detail.rata_rata_harian, 1)}
                 hint={`${formatNumber(detail.hari_tercatat)} hari tercatat`}
               />
-              <DetailStat
-                label="Sampai"
-                value={detail.tanggal_terakhir ? formatDayLabel(detail.tanggal_terakhir) : "—"}
-                hint="tanggal terakhir"
-              />
+              <div className="col-span-2 sm:col-span-1">
+                <DetailStat
+                  label="Sampai"
+                  value={detail.tanggal_terakhir ? formatDayLabel(detail.tanggal_terakhir) : "—"}
+                  hint="tanggal terakhir"
+                />
+              </div>
             </div>
 
-            <div className="mt-4 grid grid-cols-3 gap-2">
+            <div className="mt-4 grid grid-cols-3 gap-1.5 sm:gap-2">
               {rits.map((rit) => (
                 <div
                   key={rit.ritase_ke}
-                  className="rounded-lg border border-slate-100 px-3 py-2"
+                  className="min-w-0 rounded-lg border border-slate-100 px-2 py-2 sm:px-3"
                 >
                   <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
                     Rit {rit.ritase_ke}
                   </p>
-                  <p className="mt-1 text-lg font-bold tabular-nums text-slate-900">
+                  <p className="mt-1 truncate text-base font-bold tabular-nums text-slate-900 sm:text-lg">
                     {formatNumber(rit.awb)}
                   </p>
                   <p className="text-[10px] text-slate-500">AWB</p>
@@ -288,32 +287,14 @@ export function DilayaniReport({ mode }: { mode: Mode }) {
           { label: meta.title },
         ]}
         actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="relative">
-              <Calendar className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-              <Input
-                type="date"
-                value={tanggal}
-                onChange={(event) => setTanggal(event.target.value || todayWIB())}
-                className="h-9 w-[150px] pl-8"
-                aria-label="Tanggal laporan"
-              />
-            </div>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => void query.refetch()}
-              disabled={query.isFetching}
-            >
-              {query.isFetching ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <RefreshCw className="h-3.5 w-3.5" />
-              )}
-              Muat ulang
-            </Button>
-          </div>
+          <DateFilterActions
+            value={tanggal}
+            onChange={setTanggal}
+            max={todayWIB()}
+            onRefresh={() => void query.refetch()}
+            isFetching={query.isFetching}
+            ariaLabel="Tanggal laporan"
+          />
         }
       />
 
