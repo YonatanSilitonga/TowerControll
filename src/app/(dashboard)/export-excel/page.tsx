@@ -599,9 +599,11 @@ export default function ExportExcelPage() {
 
   /* ── 5. Filtering & Sorting ── */
   const filteredRows = useMemo(() => {
-    // Pastikan tidak ada data Gudang yang lolos ke tabel
+    // Pastikan hanya data Gudang dari sumber Gudang (Koor) yang tampil
     let result = unifiedRows.filter(
-      (r) => !r.lokasi.toLowerCase().includes("gudang") && r.lokasi.trim() !== ""
+      (r) =>
+        r.lokasi.trim() !== "" &&
+        (r.sourceType === "gudang" || !r.lokasi.toLowerCase().includes("gudang"))
     );
 
     // Filter Kategori (Pickup / Implan)
