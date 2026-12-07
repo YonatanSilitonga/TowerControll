@@ -74,7 +74,7 @@ type DateMode = "today" | "yesterday" | "custom";
  * ───────────────────────────────────────────────────────────────────────────── */
 interface UnifiedRow {
   id: string;
-  sourceType: "pickup" | "implan" | "dropper";
+  sourceType: "pickup" | "implan" | "dropper" | "gudang";
   timestamp: string;
   lokasi: string;
   driverOrPetugas: string;
@@ -96,7 +96,7 @@ interface UnifiedRow {
 /* ─────────────────────────────────────────────────────────────────────────────
  * Badges
  * ───────────────────────────────────────────────────────────────────────────── */
-function SourceBadge({ type }: { type: "pickup" | "implan" | "dropper" }) {
+function SourceBadge({ type }: { type: "pickup" | "implan" | "dropper" | "gudang" }) {
   if (type === "pickup") {
     return (
       <span className="inline-flex items-center gap-1 rounded-md bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700 ring-1 ring-blue-200">
@@ -110,6 +110,14 @@ function SourceBadge({ type }: { type: "pickup" | "implan" | "dropper" }) {
       <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 ring-1 ring-emerald-200">
         <Store className="h-3 w-3" />
         Dropper (TC)
+      </span>
+    );
+  }
+  if (type === "gudang") {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-md bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700 ring-1 ring-amber-200">
+        <Building2 className="h-3 w-3" />
+        Gudang (Koor)
       </span>
     );
   }
@@ -395,7 +403,7 @@ export default function ExportExcelPage() {
   const [dateMode, setDateMode] = useState<DateMode>("today");
   const [customDate, setCustomDate] = useState<string>(todayStr);
   const [search, setSearch] = useState("");
-  const [categoryFilter, setCategoryFilter] = useState<"all" | "pickup" | "implan" | "dropper">("all");
+  const [categoryFilter, setCategoryFilter] = useState<"all" | "pickup" | "implan" | "dropper" | "gudang">("all");
   const [selectedRitase, setSelectedRitase] = useState<string>("all");
   const [sortAsc, setSortAsc] = useState<boolean>(true);
   const dateInputRef = useRef<HTMLInputElement>(null);
@@ -523,10 +531,10 @@ export default function ExportExcelPage() {
       const lokasiStr = (imp.nama_lokasi ?? "").trim();
       const lokasiLower = lokasiStr.toLowerCase();
 
-      // Abaikan jika lokasi bernilai Gudang
-      if (lokasiLower === "gudang" || lokasiLower.includes("gudang") || lokasiStr === "") {
+      if (lokasiStr === "") {
         return;
       }
+      const isGudang = lokasiLower === "gudang" || lokasiLower.includes("gudang");
 
       const koliJ = imp.koli_jkt ?? 0;
       const koliS = imp.koli_seg ?? 0;
@@ -536,8 +544,8 @@ export default function ExportExcelPage() {
       const ecerB = imp.ecer_btn ?? 0;
 
       list.push({
-        id: `implan-${imp.id}`,
-        sourceType: "implan",
+        id: `${isGudang ? "gudang" : "implan"}-${imp.id}`,
+        sourceType: isGudang ? "gudang" : "implan",
         timestamp: imp.created_at || imp.tanggal,
         lokasi: lokasiStr || "Titik Implan",
         driverOrPetugas: imp.nama_driver || "Kapten",
@@ -695,7 +703,9 @@ export default function ExportExcelPage() {
               ? "Pickup Driver"
               : r.sourceType === "implan"
                 ? "Implan (Kapten)"
-                : "Dropper (Tower Control)"
+                : r.sourceType === "gudang"
+                  ? "Gudang (Koor)"
+                  : "Dropper (Tower Control)"
           }</td>
           <td style="padding:6px 10px;border:1px solid #cbd5e1;font-weight:bold;color:#0f172a;">${r.lokasi}</td>
           <td style="padding:6px 10px;border:1px solid #cbd5e1;">${r.driverOrPetugas}</td>
@@ -990,8 +1000,8 @@ export default function ExportExcelPage() {
         {/* Baris 2: Kategori, Ritase, Search + Segarkan */}
         <div className="flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between">
           <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center lg:flex-1">
-            {/* Filter Kategori: 4 segmented buttons (Semua / Pickup / Implan / Dropper) */}
-            <div className="grid w-full grid-cols-4 items-center gap-1 rounded-lg bg-slate-100 p-1 text-xs sm:flex sm:w-auto">
+            {/* Filter Kategori: 5 segmented buttons (Semua / Pickup / Implan / Gudang / Dropper) */}
+            <div className="grid w-full grid-cols-5 items-center gap-1 rounded-lg bg-slate-100 p-1 text-xs sm:flex sm:w-auto">
               <span className="hidden items-center gap-1 px-1.5 text-[11px] font-bold text-slate-400 sm:inline-flex">
                 <Filter className="h-3 w-3" />
                 Sumber:
@@ -1001,6 +1011,7 @@ export default function ExportExcelPage() {
                   { id: "all", label: "Semua" },
                   { id: "pickup", label: "Pickup" },
                   { id: "implan", label: "Implan" },
+                  { id: "gudang", label: "Gudang" },
                   { id: "dropper", label: "Dropper" },
                 ] as const
               ).map((cat) => (
