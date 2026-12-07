@@ -23,8 +23,10 @@ import {
 import { PageHeader } from "@/components/layout/page-header";
 import { useAllDriverPickupHistory, useTrackingMap } from "@/hooks/use-tracking";
 import { useManifestPenjemputan } from "@/hooks/use-manifest-photos";
+import { useDropperEntries } from "@/hooks/use-dropper";
 import { getRitaseFromLog, RITASE_CONFIG } from "@/lib/ritase";
 import type { DriverPickupLog, RiwayatPenjemputan } from "@/types/armada";
+import type { DropperEntry } from "@/types/dropper";
 import { cn } from "@/lib/utils";
 import { swal } from "@/lib/swal";
 
@@ -72,7 +74,7 @@ type DateMode = "today" | "yesterday" | "custom";
  * ───────────────────────────────────────────────────────────────────────────── */
 interface UnifiedRow {
   id: string;
-  sourceType: "pickup" | "implan";
+  sourceType: "pickup" | "implan" | "dropper";
   timestamp: string;
   lokasi: string;
   driverOrPetugas: string;
@@ -94,12 +96,20 @@ interface UnifiedRow {
 /* ─────────────────────────────────────────────────────────────────────────────
  * Badges
  * ───────────────────────────────────────────────────────────────────────────── */
-function SourceBadge({ type }: { type: "pickup" | "implan" }) {
+function SourceBadge({ type }: { type: "pickup" | "implan" | "dropper" }) {
   if (type === "pickup") {
     return (
       <span className="inline-flex items-center gap-1 rounded-md bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-700 ring-1 ring-blue-200">
         <Truck className="h-3 w-3" />
         Pickup
+      </span>
+    );
+  }
+  if (type === "dropper") {
+    return (
+      <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 ring-1 ring-emerald-200">
+        <Store className="h-3 w-3" />
+        Dropper (TC)
       </span>
     );
   }
@@ -296,7 +306,7 @@ function SummaryCards({
         <p className="text-xl sm:text-2xl font-bold tracking-tight tabular-nums text-slate-900">
           {summary.totalRows.toLocaleString("id-ID")}
         </p>
-        <p className="mt-1 truncate text-[10px] sm:text-[11px] text-slate-400">Pickup + Implan</p>
+        <p className="mt-1 truncate text-[10px] sm:text-[11px] text-slate-400">Pickup + Implan + Dropper</p>
       </div>
 
       {/* Total AWB */}
@@ -385,7 +395,7 @@ export default function ExportExcelPage() {
   const [dateMode, setDateMode] = useState<DateMode>("today");
   const [customDate, setCustomDate] = useState<string>(todayStr);
   const [search, setSearch] = useState("");
-  const [categoryFilter, setCategoryFilter] = useState<"all" | "pickup" | "implan">("all");
+  const [categoryFilter, setCategoryFilter] = useState<"all" | "pickup" | "implan" | "dropper">("all");
   const [selectedRitase, setSelectedRitase] = useState<string>("all");
   const [sortAsc, setSortAsc] = useState<boolean>(true);
   const dateInputRef = useRef<HTMLInputElement>(null);
@@ -421,6 +431,14 @@ export default function ExportExcelPage() {
     isFetching: isImplanFetching,
     refetch: refetchImplan,
   } = useManifestPenjemputan({ tanggal: activeDate });
+
+  /* ── 2B. Fetch Data Dropper (Input Tower Control) ── */
+  const {
+    data: rawDropperEntries = [],
+    isLoading: isDropperLoading,
+    isFetching: isDropperFetching,
+    refetch: refetchDropper,
+  } = useDropperEntries(activeDate);
 
   /* ── 3. Data Live Map untuk Plat Nomor ── */
   const { data: mapData } = useTrackingMap();
@@ -539,8 +557,37 @@ export default function ExportExcelPage() {
       });
     });
 
+    // C. Masukkan Baris Dropper (Input Tower Control)
+    rawDropperEntries.forEach((d: DropperEntry) => {
+      const lokasiStr = (d.nama_seller ?? "").trim() || d.kode_seller || "Seller Dropper";
+      if (lokasiStr.toLowerCase().includes("gudang")) {
+        return;
+      }
+
+      list.push({
+        id: `dropper-${d.id}`,
+        sourceType: "dropper",
+        timestamp: d.created_at || d.tanggal,
+        lokasi: lokasiStr,
+        driverOrPetugas: "Tower Control",
+        platOrCode: d.kode_seller || (d.jenis_ritase ? d.jenis_ritase.toUpperCase() : "Dropper"),
+        awb: d.jumlah_awb || 0,
+        koliJkt: 0,
+        koliSeg: 0,
+        koliBtn: 0,
+        totalKoli: 0,
+        ecerJkt: 0,
+        ecerSeg: 0,
+        ecerBtn: 0,
+        totalEcer: 0,
+        highValue: d.jumlah_awb_hv || 0,
+        ritase: d.ritase_ke || 1,
+        status: "selesai",
+      });
+    });
+
     return list;
-  }, [rawPickupLogs, rawImplanData, getPlatNomor]);
+  }, [rawPickupLogs, rawImplanData, rawDropperEntries, getPlatNomor]);
 
   /* ── 5. Filtering & Sorting ── */
   const filteredRows = useMemo(() => {
@@ -601,12 +648,13 @@ export default function ExportExcelPage() {
     [dateMode, customDate]
   );
 
-  const isLoading = isPickupLoading || isImplanLoading;
-  const isFetching = isPickupFetching || isImplanFetching;
+  const isLoading = isPickupLoading || isImplanLoading || isDropperLoading;
+  const isFetching = isPickupFetching || isImplanFetching || isDropperFetching;
 
   const handleRefresh = () => {
     refetchPickup();
     refetchImplan();
+    refetchDropper();
   };
 
   /* ── 6. Logika Ekspor ke Excel (.xls) ── */
@@ -642,7 +690,13 @@ export default function ExportExcelPage() {
         <tr style="background:${idx % 2 === 0 ? '#ffffff' : '#f8fafc'};">
           <td style="text-align:center;padding:6px;border:1px solid #cbd5e1;">${idx + 1}</td>
           <td style="text-align:center;padding:6px;border:1px solid #cbd5e1;font-family:monospace;font-weight:bold;">${formatWIBTime(r.timestamp)}</td>
-          <td style="text-align:center;padding:6px;border:1px solid #cbd5e1;">${r.sourceType === "pickup" ? "Pickup Driver" : "Implan (Kapten)"}</td>
+          <td style="text-align:center;padding:6px;border:1px solid #cbd5e1;">${
+            r.sourceType === "pickup"
+              ? "Pickup Driver"
+              : r.sourceType === "implan"
+                ? "Implan (Kapten)"
+                : "Dropper (Tower Control)"
+          }</td>
           <td style="padding:6px 10px;border:1px solid #cbd5e1;font-weight:bold;color:#0f172a;">${r.lokasi}</td>
           <td style="padding:6px 10px;border:1px solid #cbd5e1;">${r.driverOrPetugas}</td>
           <td style="padding:6px 8px;border:1px solid #cbd5e1;text-align:center;">${r.platOrCode || "-"}</td>
@@ -690,7 +744,7 @@ export default function ExportExcelPage() {
           </tr>
           <tr>
             <td colspan="16" style="font-size:12pt;font-weight:bold;color:#334155;text-align:center;">
-              REKAPITULASI DATA OPERASIONAL (PICKUP TOKO & IMPLAN KAPTEN)
+              REKAPITULASI DATA OPERASIONAL (PICKUP, IMPLAN &amp; DROPPER)
             </td>
           </tr>
           <tr>
@@ -801,7 +855,7 @@ export default function ExportExcelPage() {
       {/* ── Page Header ── */}
       <PageHeader
         title="Export Excel"
-        description="Laporan rekapitulasi data gabungan Pickup Driver dan Implan Kapten dalam satu tampilan terpadu."
+        description="Laporan rekapitulasi data gabungan Pickup Driver, Implan Kapten, dan Dropper (Tower Control) dalam satu tampilan terpadu."
         crumbs={[{ label: "Export Excel" }]}
         actions={
           <button
@@ -936,8 +990,8 @@ export default function ExportExcelPage() {
         {/* Baris 2: Kategori, Ritase, Search + Segarkan */}
         <div className="flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between">
           <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center lg:flex-1">
-            {/* Filter Kategori: 3 segmented buttons (Semua / Pickup / Implan) */}
-            <div className="grid w-full grid-cols-3 items-center gap-1 rounded-lg bg-slate-100 p-1 text-xs sm:flex sm:w-auto">
+            {/* Filter Kategori: 4 segmented buttons (Semua / Pickup / Implan / Dropper) */}
+            <div className="grid w-full grid-cols-4 items-center gap-1 rounded-lg bg-slate-100 p-1 text-xs sm:flex sm:w-auto">
               <span className="hidden items-center gap-1 px-1.5 text-[11px] font-bold text-slate-400 sm:inline-flex">
                 <Filter className="h-3 w-3" />
                 Sumber:
@@ -947,6 +1001,7 @@ export default function ExportExcelPage() {
                   { id: "all", label: "Semua" },
                   { id: "pickup", label: "Pickup" },
                   { id: "implan", label: "Implan" },
+                  { id: "dropper", label: "Dropper" },
                 ] as const
               ).map((cat) => (
                 <button
@@ -1042,7 +1097,7 @@ export default function ExportExcelPage() {
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-slate-50/70 px-3.5 py-2.5 sm:px-5 sm:py-3">
           <div className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-slate-700">
             <FileSpreadsheet className="h-4 w-4 shrink-0 text-emerald-600" />
-            <span>Tabel Rekapitulasi Terpadu</span>
+            <span>Tabel Rekapitulasi Terpadu (Pickup, Implan &amp; Dropper)</span>
             {!isLoading && (
               <span className="rounded-full bg-slate-200/70 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-slate-600">
                 {filteredRows.length} baris
