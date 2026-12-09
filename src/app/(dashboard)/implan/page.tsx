@@ -23,7 +23,9 @@ import {
   X,
 } from "lucide-react";
 import { get, post } from "@/lib/api-client";
+import { swal } from "@/lib/swal";
 import { useAuthStore } from "@/stores/auth-store";
+import { useAdminRitase } from "@/hooks/use-admin-ritase";
 import { useDriverPickups, useSaveDriverPickup, useSaveDriverPickupBatch, useTrackingMap } from "@/hooks/use-tracking";
 import { PageHeader } from "@/components/layout/page-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -85,6 +87,110 @@ export default function ImplanPage() {
   const [loadingHistory, setLoadingHistory] = useState(false);
 
   const implants = mapData?.implants ?? [];
+
+  // Modal Input Manual Kapten + Hubungkan ke Ritase/Driver
+  const todayWIB = useMemo(
+    () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date()),
+    []
+  );
+  const [manualOpen, setManualOpen] = useState(false);
+  const [manualImplantId, setManualImplantId] = useState<string>("");
+  const [manualKapten, setManualKapten] = useState<string>("");
+  const [manualRitaseId, setManualRitaseId] = useState<string>("");
+  const [manualTanggal, setManualTanggal] = useState<string>(todayWIB);
+  const [manualJam, setManualJam] = useState<string>("");
+  const [manualAwb, setManualAwb] = useState<string>("");
+  const [manualHv, setManualHv] = useState<string>("");
+  const [manualKoliJkt, setManualKoliJkt] = useState<string>("");
+  const [manualKoliSeg, setManualKoliSeg] = useState<string>("");
+  const [manualKoliBtn, setManualKoliBtn] = useState<string>("");
+  const [manualEcerJkt, setManualEcerJkt] = useState<string>("");
+  const [manualEcerSeg, setManualEcerSeg] = useState<string>("");
+  const [manualEcerBtn, setManualEcerBtn] = useState<string>("");
+  const [manualSaving, setManualSaving] = useState(false);
+
+  const { data: ritaseList = [] } = useAdminRitase(manualTanggal);
+
+  const openManualModal = (implant?: ImplantLocation) => {
+    setManualImplantId(implant ? String(implant.id_implant) : (implants[0] ? String(implants[0].id_implant) : ""));
+    setManualKapten(implant?.kapten ? implant.kapten.split(",")[0].trim() : "");
+    setManualRitaseId("");
+    setManualTanggal(todayWIB);
+    setManualJam("");
+    setManualAwb(implant?.jumlah_barang ? String(implant.jumlah_barang) : "");
+    setManualHv("");
+    setManualKoliJkt("");
+    setManualKoliSeg("");
+    setManualKoliBtn("");
+    setManualEcerJkt("");
+    setManualEcerSeg("");
+    setManualEcerBtn("");
+    setManualOpen(true);
+  };
+
+  const handleManualSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const idImplant = parseInt(manualImplantId, 10) || 0;
+    const idRitase = parseInt(manualRitaseId, 10) || 0;
+    const jumlahAwb = parseInt(manualAwb, 10) || 0;
+    const jumlahHv = parseInt(manualHv, 10) || 0;
+    const koliJkt = parseInt(manualKoliJkt, 10) || 0;
+    const koliSeg = parseInt(manualKoliSeg, 10) || 0;
+    const koliBtn = parseInt(manualKoliBtn, 10) || 0;
+    const ecerJkt = parseInt(manualEcerJkt, 10) || 0;
+    const ecerSeg = parseInt(manualEcerSeg, 10) || 0;
+    const ecerBtn = parseInt(manualEcerBtn, 10) || 0;
+
+    if (idImplant <= 0) {
+      await swal.error("Pilih Implan", "Silakan pilih toko implan terlebih dahulu.");
+      return;
+    }
+    if (jumlahAwb + jumlahHv + koliJkt + koliSeg + koliBtn + ecerJkt + ecerSeg + ecerBtn <= 0) {
+      await swal.error("Muatan Kosong", "Isi minimal jumlah AWB, koli, ecer, atau HV lebih dari 0.");
+      return;
+    }
+
+    setManualSaving(true);
+    try {
+      await post(
+        "/armada/implant/manual-confirm",
+        {
+          id_implant: idImplant,
+          id_ritase: idRitase,
+          nama_kapten: manualKapten.trim(),
+          jumlah_awb: jumlahAwb,
+          jumlah_hv: jumlahHv,
+          koli_jkt: koliJkt,
+          koli_seg: koliSeg,
+          koli_btn: koliBtn,
+          ecer_jkt: ecerJkt,
+          ecer_seg: ecerSeg,
+          ecer_btn: ecerBtn,
+          tanggal: manualTanggal,
+          jam_input: manualJam.trim(),
+        },
+        { token }
+      );
+      setManualOpen(false);
+      queryClient.invalidateQueries({ queryKey: ["tracking-map"] });
+      queryClient.invalidateQueries({ queryKey: ["manifest-penjemputan"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-ritase"] });
+      queryClient.invalidateQueries({ queryKey: ["muatan-summary"] });
+      await swal.success(
+        "Berhasil Disimpan",
+        idRitase > 0
+          ? "Muatan implan tersimpan dan langsung terhubung ke armada driver & Export Excel."
+          : "Permintaan muatan implan tersimpan ke antrean kapten."
+      );
+    } catch (err) {
+      await swal.error(
+        "Gagal Menyimpan",
+        err instanceof Error ? err.message : "Terjadi kesalahan saat menyimpan data."
+      );
+    } finally {
+      setManualSaving(false);
+    }
+  };
 
   // Summary Metrics Implan
   const summary = useMemo(() => {
@@ -609,6 +715,16 @@ export default function ImplanPage() {
 
               {/* SEARCH & FILTER */}
               <div className="flex flex-wrap items-center gap-2">
+                {!isReadOnly && (
+                  <button
+                    type="button"
+                    onClick={() => openManualModal()}
+                    className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#0c1e3a] px-3 text-xs font-bold text-white shadow-xs transition hover:bg-[#152d54]"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Input & Hubungkan Driver
+                  </button>
+                )}
                 <div className="relative">
                   <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
                   <input
@@ -678,24 +794,14 @@ export default function ImplanPage() {
                         <th className="py-3 px-2 w-20 text-center">Koli</th>
                         <th className="py-3 px-2 w-20 text-center">Ecer</th>
                         <th className="py-3 px-2 w-20 text-center">HV</th>
-                        <th className="py-3 px-3 w-40 text-center">Status</th>
-                        <th className="py-3 px-3">Catatan</th>
-                        <th className="py-3 px-4 text-right w-32">Aksi</th>
+                        <th className="py-3 px-3 w-36 text-center">Status</th>
+                        <th className="py-3 px-4 text-right w-44">Aksi</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
                       {filteredImplants.map((s) => {
-                        const rowEdit = editValues[s.id_implant] ?? {
-                          jumlah: s.jumlah_barang != null ? String(s.jumlah_barang) : "0",
-                          koli: s.koli != null ? String(s.koli) : "0",
-                          ecer: s.ecer != null ? String(s.ecer) : "0",
-                          high_value: s.high_value != null ? String(s.high_value) : "0",
-                          status: s.status_pickup || "menunggu",
-                          catatan: s.catatan_pickup || "",
-                        };
-
-                        const isSaving = savingId === s.id_implant;
-                        const isSuccess = savedSuccessId === s.id_implant;
+                        const isDiambil = s.status_pickup === "sudah_diambil";
+                        const hasMuatan = (s.jumlah_barang ?? 0) > 0 || (s.koli ?? 0) > 0;
 
                         return (
                           <tr key={s.id_implant} className="hover:bg-slate-50/70 transition-colors">
@@ -734,157 +840,45 @@ export default function ImplanPage() {
                               )}
                             </td>
 
-                            <td className="py-3 px-2 text-center">
-                              <input
-                                type="text"
-                                inputMode="numeric"
-                                value={rowEdit.jumlah}
-                                onFocus={(e) => e.target.select()}
-                                onChange={(e) => {
-                                  const val = e.target.value.replace(/[^0-9]/g, "");
-                                  setEditValues((prev) => ({
-                                    ...prev,
-                                    [s.id_implant]: { ...rowEdit, jumlah: val },
-                                  }));
-                                }}
-                                disabled={isReadOnly} className={cn("w-16 text-center rounded-lg border px-1.5 py-1 text-xs font-bold tabular-nums outline-none", isReadOnly ? "bg-slate-100 text-slate-500 border-slate-200 cursor-not-allowed" : "border-slate-200 bg-white focus:border-[#0c1e3a] focus:ring-1")}
-                                placeholder="0"
-                              />
+                            <td className="py-3 px-2 text-center font-bold tabular-nums text-slate-800">
+                              {s.jumlah_barang ?? 0}
                             </td>
-
-                            <td className="py-3 px-2 text-center">
-                              <input
-                                type="text"
-                                inputMode="numeric"
-                                value={rowEdit.koli}
-                                onFocus={(e) => e.target.select()}
-                                onChange={(e) => {
-                                  const val = e.target.value.replace(/[^0-9]/g, "");
-                                  setEditValues((prev) => ({
-                                    ...prev,
-                                    [s.id_implant]: { ...rowEdit, koli: val },
-                                  }));
-                                }}
-                                disabled={isReadOnly} className={cn("w-16 text-center rounded-lg border px-1.5 py-1 text-xs font-bold tabular-nums outline-none", isReadOnly ? "bg-slate-100 text-slate-500 border-slate-200 cursor-not-allowed" : "border-slate-200 bg-white focus:border-[#0c1e3a] focus:ring-1")}
-                                placeholder="0"
-                              />
+                            <td className="py-3 px-2 text-center font-bold tabular-nums text-blue-700">
+                              {s.koli ?? 0}
                             </td>
-
-                            <td className="py-3 px-2 text-center">
-                              <input
-                                type="text"
-                                inputMode="numeric"
-                                value={rowEdit.ecer}
-                                onFocus={(e) => e.target.select()}
-                                onChange={(e) => {
-                                  const val = e.target.value.replace(/[^0-9]/g, "");
-                                  setEditValues((prev) => ({
-                                    ...prev,
-                                    [s.id_implant]: { ...rowEdit, ecer: val },
-                                  }));
-                                }}
-                                disabled={isReadOnly} className={cn("w-16 text-center rounded-lg border px-1.5 py-1 text-xs font-bold tabular-nums outline-none", isReadOnly ? "bg-slate-100 text-slate-500 border-slate-200 cursor-not-allowed" : "border-slate-200 bg-white focus:border-[#0c1e3a] focus:ring-1")}
-                                placeholder="0"
-                              />
+                            <td className="py-3 px-2 text-center font-bold tabular-nums text-emerald-700">
+                              {s.ecer ?? 0}
                             </td>
-
-                            <td className="py-3 px-2 text-center">
-                              <input
-                                type="text"
-                                inputMode="numeric"
-                                value={rowEdit.high_value}
-                                onFocus={(e) => e.target.select()}
-                                onChange={(e) => {
-                                  const val = e.target.value.replace(/[^0-9]/g, "");
-                                  setEditValues((prev) => ({
-                                    ...prev,
-                                    [s.id_implant]: { ...rowEdit, high_value: val },
-                                  }));
-                                }}
-                                disabled={isReadOnly} className={cn("w-16 text-center rounded-lg border px-1.5 py-1 text-xs font-bold tabular-nums outline-none", isReadOnly ? "bg-slate-100 text-slate-500 border-slate-200 cursor-not-allowed" : "border-slate-200 bg-white focus:border-[#0c1e3a] focus:ring-1")}
-                                placeholder="0"
-                              />
+                            <td className="py-3 px-2 text-center font-bold tabular-nums text-amber-700">
+                              {s.high_value ?? 0}
                             </td>
 
                             <td className="py-3 px-3 text-center">
-                              <div className="flex items-center justify-center gap-1">
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setEditValues((prev) => ({
-                                      ...prev,
-                                      [s.id_implant]: { ...rowEdit, status: "menunggu" },
-                                    }))
-                                  }
-                                  className={cn(
-                                    "rounded-md px-2 py-1 text-[10px] font-bold uppercase transition-all",
-                                    rowEdit.status !== "sudah_diambil"
-                                      ? "bg-amber-500 text-white shadow-2xs"
-                                      : "bg-slate-100 text-slate-500 hover:bg-slate-200"
-                                  )}
-                                >
-                                  Menunggu
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    setEditValues((prev) => ({
-                                      ...prev,
-                                      [s.id_implant]: { ...rowEdit, status: "sudah_diambil" },
-                                    }))
-                                  }
-                                  className={cn(
-                                    "rounded-md px-2 py-1 text-[10px] font-bold uppercase transition-all",
-                                    rowEdit.status === "sudah_diambil"
-                                      ? "bg-emerald-600 text-white shadow-2xs"
-                                      : "bg-slate-100 text-slate-500 hover:bg-slate-200"
-                                  )}
-                                >
-                                  Diambil
-                                </button>
-                              </div>
-                            </td>
-
-                            <td className="py-3 px-3">
-                              <input
-                                type="text"
-                                value={rowEdit.catatan}
-                                onChange={(e) =>
-                                  setEditValues((prev) => ({
-                                    ...prev,
-                                    [s.id_implant]: { ...rowEdit, catatan: e.target.value },
-                                  }))
-                                }
-                                placeholder="Catatan driver/paket..."
-                                disabled={isReadOnly} className={cn("w-full rounded-lg border px-2 py-1 text-xs outline-none", isReadOnly ? "bg-slate-100 text-slate-500 border-slate-200 cursor-not-allowed" : "border-slate-200 bg-white focus:border-[#0c1e3a] focus:ring-1")}
-                              />
+                              <span
+                                className={cn(
+                                  "inline-flex rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase",
+                                  isDiambil
+                                    ? "bg-emerald-100 text-emerald-700"
+                                    : hasMuatan
+                                      ? "bg-amber-100 text-amber-800"
+                                      : "bg-slate-100 text-slate-500"
+                                )}
+                              >
+                                {isDiambil ? "Diambil" : hasMuatan ? "Menunggu" : "Kosong"}
+                              </span>
                             </td>
 
                             <td className="py-3 px-4 text-right">
                               <div className="flex items-center justify-end gap-1.5">
                                 {!isReadOnly && (
-                                <button
-                                  type="button"
-                                  onClick={() => handleSave(s)}
-                                  disabled={isSaving}
-                                  className={cn(
-                                    "flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-white transition-all shadow-xs",
-                                    isSuccess ? "bg-emerald-600" : "bg-[#0c1e3a] hover:bg-[#0c1e3a]/90 disabled:opacity-50"
-                                  )}
-                                  title="Simpan perubahan muatan & status"
-                                >
-                                  {isSaving ? (
-                                    <Loader2 className="h-3 w-3 animate-spin" />
-                                  ) : isSuccess ? (
-                                    <>
-                                      <Check className="h-3 w-3" /> OK
-                                    </>
-                                  ) : (
-                                    <>
-                                      <Save className="h-3 w-3" /> Simpan
-                                    </>
-                                  )}
-                                </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => openManualModal(s)}
+                                    className="inline-flex items-center gap-1 rounded-lg bg-[#0c1e3a] px-2.5 py-1.5 text-xs font-semibold text-white transition-all shadow-xs hover:bg-[#152d54]"
+                                    title="Input muatan & hubungkan ke driver"
+                                  >
+                                    <Plus className="h-3 w-3" /> Input
+                                  </button>
                                 )}
 
                                 <button
@@ -1335,6 +1329,16 @@ export default function ImplanPage() {
 
               {/* SEARCH & FILTER */}
               <div className="flex flex-wrap items-center gap-2">
+                {!isReadOnly && (
+                  <button
+                    type="button"
+                    onClick={() => openManualModal()}
+                    className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#0c1e3a] px-3 text-xs font-bold text-white shadow-xs transition hover:bg-[#152d54]"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Input & Hubungkan Driver
+                  </button>
+                )}
                 <div className="relative">
                   <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
                   <input
@@ -1891,6 +1895,218 @@ export default function ImplanPage() {
                 Tutup
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL INPUT MANUAL IMPLAN & HUBUNGKAN KE ARMADA DRIVER */}
+      {manualOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-xl rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl">
+            <div className="flex items-start justify-between border-b border-slate-100 pb-3">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                  <Truck className="h-4 w-4 text-sky-600" />
+                  Input Muatan Implan & Hubungkan Driver
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Jika driver/ritase dipilih, muatan langsung masuk ke icon truk Live Map dan Export Excel.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setManualOpen(false)}
+                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleManualSubmit} className="mt-4 space-y-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="text-[11px] font-bold text-slate-600">Nama Kapten</label>
+                  <input
+                    type="text"
+                    value={manualKapten}
+                    onChange={(e) => setManualKapten(e.target.value)}
+                    placeholder="Contoh: gofur, akbar, siregar, eko"
+                    className="mt-1 h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-800 outline-none focus:border-[#0c1e3a]"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-[11px] font-bold text-slate-600">Nama Implan *</label>
+                  <select
+                    value={manualImplantId}
+                    onChange={(e) => setManualImplantId(e.target.value)}
+                    className="mt-1 h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-800 outline-none focus:border-[#0c1e3a]"
+                    required
+                  >
+                    <option value="">Pilih Implan...</option>
+                    {implants.map((imp) => (
+                      <option key={imp.id_implant} value={imp.id_implant}>
+                        {imp.nama_implant}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div>
+                  <label className="text-[11px] font-bold text-slate-600">Tanggal (WIB)</label>
+                  <input
+                    type="date"
+                    value={manualTanggal}
+                    onChange={(e) => {
+                      setManualTanggal(e.target.value);
+                      setManualRitaseId("");
+                    }}
+                    className="mt-1 h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-800 outline-none focus:border-[#0c1e3a]"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-[11px] font-bold text-slate-600">Jam (WIB)</label>
+                  <input
+                    type="time"
+                    value={manualJam}
+                    onChange={(e) => setManualJam(e.target.value)}
+                    className="mt-1 h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-800 outline-none focus:border-[#0c1e3a]"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-[11px] font-bold text-slate-600">Driver / Ritase</label>
+                  <select
+                    value={manualRitaseId}
+                    onChange={(e) => setManualRitaseId(e.target.value)}
+                    className="mt-1 h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-800 outline-none focus:border-[#0c1e3a]"
+                  >
+                    <option value="">Belum diangkut</option>
+                    {ritaseList.map((r) => (
+                      <option key={r.id_ritase} value={r.id_ritase}>
+                        {r.nama_driver} · Rit {r.ritase_ke} ({r.status})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-[11px] font-bold text-slate-600">Jumlah AWB</label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={manualAwb}
+                    onChange={(e) => setManualAwb(e.target.value)}
+                    placeholder="0"
+                    className="mt-1 h-9 w-full rounded-lg border border-slate-200 px-2.5 text-xs outline-none focus:border-[#0c1e3a]"
+                  />
+                </div>
+                <div>
+                  <label className="text-[11px] font-bold text-amber-700">Jumlah HV</label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={manualHv}
+                    onChange={(e) => setManualHv(e.target.value)}
+                    placeholder="0"
+                    className="mt-1 h-9 w-full rounded-lg border border-slate-200 px-2.5 text-xs outline-none focus:border-[#0c1e3a]"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-2 rounded-xl border border-slate-100 bg-slate-50/70 p-3">
+                <div>
+                  <label className="text-[10px] font-bold text-blue-700">Koli JKT</label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={manualKoliJkt}
+                    onChange={(e) => setManualKoliJkt(e.target.value)}
+                    placeholder="0"
+                    className="mt-1 h-8 w-full rounded-md border border-slate-200 bg-white px-2 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="text-[10px] font-bold text-blue-700">Koli SEG</label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={manualKoliSeg}
+                    onChange={(e) => setManualKoliSeg(e.target.value)}
+                    placeholder="0"
+                    className="mt-1 h-8 w-full rounded-md border border-slate-200 bg-white px-2 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="text-[10px] font-bold text-blue-700">Koli BTN</label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={manualKoliBtn}
+                    onChange={(e) => setManualKoliBtn(e.target.value)}
+                    placeholder="0"
+                    className="mt-1 h-8 w-full rounded-md border border-slate-200 bg-white px-2 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="text-[10px] font-bold text-emerald-700">Ecer JKT</label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={manualEcerJkt}
+                    onChange={(e) => setManualEcerJkt(e.target.value)}
+                    placeholder="0"
+                    className="mt-1 h-8 w-full rounded-md border border-slate-200 bg-white px-2 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="text-[10px] font-bold text-emerald-700">Ecer SEG</label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={manualEcerSeg}
+                    onChange={(e) => setManualEcerSeg(e.target.value)}
+                    placeholder="0"
+                    className="mt-1 h-8 w-full rounded-md border border-slate-200 bg-white px-2 text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="text-[10px] font-bold text-emerald-700">Ecer BTN</label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={manualEcerBtn}
+                    onChange={(e) => setManualEcerBtn(e.target.value)}
+                    placeholder="0"
+                    className="mt-1 h-8 w-full rounded-md border border-slate-200 bg-white px-2 text-xs"
+                  />
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-3">
+                <button
+                  type="button"
+                  onClick={() => setManualOpen(false)}
+                  disabled={manualSaving}
+                  className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={manualSaving}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#0c1e3a] px-4 py-2 text-xs font-bold text-white hover:bg-[#152d54] disabled:opacity-60"
+                >
+                  {manualSaving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
+                  Simpan
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

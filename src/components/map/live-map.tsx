@@ -1192,7 +1192,7 @@ function LiveMapView({
   const toggleLayer = (k: keyof typeof show) =>
     setShow((s) => ({ ...s, [k]: !s[k] }));
 
-  const [legendOpen, setLegendOpen] = useState(!fullscreen);
+  const [legendOpen, setLegendOpen] = useState(false);
   const legendRef = useRef<HTMLDivElement>(null);
   const searchBoxRef = useRef<HTMLDivElement>(null);
 
@@ -1482,13 +1482,13 @@ function LiveMapView({
 
   // Tutup dropdown Filter (di fullscreen/compact) & hasil pencarian saat tap di luar atau Escape
   useEffect(() => {
-    if (!open && !(legendOpen && fullscreen)) return;
+    if (!open && !legendOpen) return;
     const onOutside = (e: PointerEvent) => {
       const target = e.target as Node;
       if (open && searchBoxRef.current && !searchBoxRef.current.contains(target)) {
         setOpen(false);
       }
-      if (legendOpen && fullscreen && legendRef.current && !legendRef.current.contains(target)) {
+      if (legendOpen && legendRef.current && !legendRef.current.contains(target)) {
         setLegendOpen(false);
         onFilterOpenChange?.(false);
       }
@@ -1496,7 +1496,7 @@ function LiveMapView({
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
       if (open) setOpen(false);
-      if (legendOpen && fullscreen) {
+      if (legendOpen) {
         setLegendOpen(false);
         onFilterOpenChange?.(false);
       }
@@ -1507,15 +1507,17 @@ function LiveMapView({
       document.removeEventListener("pointerdown", onOutside, true);
       document.removeEventListener("keydown", onKey);
     };
-  }, [open, legendOpen, fullscreen, onFilterOpenChange]);
+  }, [open, legendOpen, fullscreen, controlsContainer, onFilterOpenChange]);
 
   const layerControl = (
       <div ref={legendRef} data-map-control="layers"
         className={cn(
-          controlsContainer ? "relative rounded-md border bg-white text-xs" : "absolute z-10 rounded-md border bg-white/95 shadow-sm",
-          fullscreen ? "px-3 py-2" : compact
-            ? "right-2.5 top-3 flex flex-col gap-1 p-1"
-            : "right-3 top-3 rounded-lg px-2.5 py-2 text-[11px]"
+          controlsContainer
+            ? "relative text-[11px]"
+            : cn("absolute z-10 rounded-md border bg-white/95 shadow-sm",
+                fullscreen ? "px-3 py-2" : compact
+                  ? "right-2.5 top-3 flex flex-col gap-1 p-1"
+                  : "right-3 top-3 rounded-lg px-2.5 py-2 text-[11px]")
         )}
       >
         <button
@@ -1523,11 +1525,12 @@ function LiveMapView({
           aria-expanded={legendOpen}
           onClick={() => { setLegendOpen(!legendOpen); onFilterOpenChange?.(!legendOpen); }}
           className={cn(
-            "flex w-full items-center justify-between gap-2 font-semibold text-slate-700",
-            !compact && !fullscreen && "mb-1.5"
+            controlsContainer
+              ? "flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 py-1 font-semibold text-slate-700 hover:bg-slate-50"
+              : cn("flex w-full items-center justify-between gap-2 font-semibold text-slate-700", !compact && !fullscreen && "mb-1.5")
           )}
         >
-          {(fullscreen || !compact) && <span>Filter</span>}
+          {(fullscreen || controlsContainer || !compact) && <span>Filter</span>}
           {legendOpen ? (
             <ChevronUp className="h-3.5 w-3.5 text-slate-400" />
           ) : (
@@ -1536,7 +1539,15 @@ function LiveMapView({
         </button>
 
         {legendOpen && (
-          <div className={fullscreen ? "absolute right-0 bottom-full mb-3 max-h-[min(20rem,50dvh)] w-60 max-w-[calc(100vw-32px)] space-y-1 overflow-y-auto overscroll-contain rounded-xl border bg-white p-3 shadow-lg lg:bottom-auto lg:top-full lg:mb-0 lg:mt-3" : compact ? "flex flex-col items-center gap-1" : "space-y-0.5"}>
+          <div className={
+            fullscreen
+              ? "absolute right-0 bottom-full mb-3 max-h-[min(20rem,50dvh)] w-60 max-w-[calc(100vw-32px)] space-y-1 overflow-y-auto overscroll-contain rounded-xl border bg-white p-3 shadow-lg lg:bottom-auto lg:top-full lg:mb-0 lg:mt-3"
+              : controlsContainer
+                ? "absolute right-0 top-full z-30 mt-1.5 w-48 space-y-1 rounded-xl border border-slate-200 bg-white p-2.5 shadow-lg"
+                : compact
+                  ? "flex flex-col items-center gap-1"
+                  : "space-y-0.5"
+          }>
             <LegendToggle compact={fullscreen ? false : compact} label="Truk" color="#1e3a5f" active={show.trucks} onClick={() => toggleLayer("trucks")} />
             <LegendToggle compact={fullscreen ? false : compact} label="Seller" color="#0284c7" active={show.sellers} onClick={() => toggleLayer("sellers")} />
             <LegendToggle compact={fullscreen ? false : compact} label="Implant" color="#10b981" active={show.implants} onClick={() => toggleLayer("implants")} />

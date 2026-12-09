@@ -171,6 +171,7 @@ function OperationalDashboard() {
   }, [ritase]);
 
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [mapFilterSlot, setMapFilterSlot] = useState<HTMLDivElement | null>(null);
   const [mapFilter, setMapFilter] = useState<MapFilter>("all");
   // Pencarian armada di panel kanan (plat / driver).
   const [armadaQ, setArmadaQ] = useState("");
@@ -345,25 +346,14 @@ function OperationalDashboard() {
   const onlineVehicles = vehicles.filter(isOnline);
   const offlineVehicles = vehicles.filter((v) => !isOnline(v));
 
-  // Kategori vehicle untuk status tabs
-  const vehicleCategory = (v: TrackingVehicle): "online" | "perjalanan" | "loading" | "offline" => {
-    if (!isOnline(v)) return "offline";
-    const s = (v.status ?? "").toLowerCase();
-    if (v.id_ritase) {
-      if (s.includes("bongkar") || s.includes("muat") || s.includes("tiba")) return "loading";
-      if (s.includes("menuju") || s.includes("berangkat") || v.status_ritase === "berjalan") return "perjalanan";
-    }
-    return "online";
-  };
+  const isPickupVehicle = (v: TrackingVehicle) => v.role_driver === "driver_pickup";
 
-  // Status tabs
+  // Filter tipe armada: Semua / Pickup / Reguler
   const [statusTab, setStatusTab] = useState<string>("all");
   const statusTabs = [
     { key: "all", label: "Semua", count: vehicles.length },
-    { key: "online", label: "Online", count: vehicles.filter((v) => vehicleCategory(v) === "online").length },
-    { key: "perjalanan", label: "Perjalanan", count: vehicles.filter((v) => vehicleCategory(v) === "perjalanan").length },
-    { key: "loading", label: "Loading", count: vehicles.filter((v) => vehicleCategory(v) === "loading").length },
-    { key: "offline", label: "Offline", count: offlineVehicles.length },
+    { key: "pickup", label: "Pickup", count: vehicles.filter(isPickupVehicle).length },
+    { key: "reguler", label: "Reguler", count: vehicles.filter((v) => !isPickupVehicle(v)).length },
   ];
   const durasiOf = (v: TrackingVehicle) => {
     const sum = summarizeEvents(histById.get(v.id_kendaraan) ?? []);
@@ -1442,13 +1432,13 @@ function OperationalDashboard() {
         ))}
       </div>
 
-      {/* MAIN 3-COLUMN: Map | Daftar Armada | Detail Armada */}
-      <div className="grid items-stretch gap-3 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)_minmax(0,1fr)] 2xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)]">
+      {/* MAIN 2-COLUMN: Map | Daftar Armada (Detail Armada muncul sebagai drawer dari kanan) */}
+      <div className="grid items-stretch gap-3 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] 2xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
 
         {/* ── KIRI: Live Map + filter tabs ── */}
-        <Card className="flex h-[440px] min-w-0 flex-col overflow-hidden rounded-lg border-slate-200 lg:h-[640px]">
+        <Card className="flex h-[480px] min-w-0 flex-col overflow-hidden rounded-lg border-slate-200 lg:h-[700px]">
           <CardContent className="flex min-h-0 flex-1 flex-col p-0">
-            {/* Map filter tabs */}
+            {/* Map filter tabs + Filter layer di samping Seller */}
             <div className="flex shrink-0 flex-wrap items-center gap-1 border-b border-slate-200 px-3 py-1.5">
               {MAP_FILTERS.map((f) => (
                 <button
@@ -1465,6 +1455,7 @@ function OperationalDashboard() {
                   {f.label}
                 </button>
               ))}
+              <div ref={setMapFilterSlot} className="ml-auto relative" />
             </div>
             <div className="min-h-0 w-full flex-1">
               <LiveMap
@@ -1476,30 +1467,31 @@ function OperationalDashboard() {
                 phones={phones}
                 selectedVehicleId={selectedId}
                 onSelectVehicle={setSelectedId}
+                controlsContainer={mapFilterSlot}
               />
             </div>
           </CardContent>
         </Card>
 
         {/* ── TENGAH: Daftar Armada ── */}
-        <Card className="flex h-[640px] min-w-0 flex-col overflow-hidden rounded-lg border-slate-200">
+        <Card className="flex h-[700px] min-w-0 flex-col overflow-hidden rounded-lg border-slate-200">
           <CardHeader className="px-3 pb-2 pt-4">
             <CardTitle className="flex items-center gap-2 text-sm font-semibold">
               <Truck className="h-4 w-4 text-[#0c1e3a]" /> Daftar Armada
               <InfoTip text="Klik armada untuk lihat detail di panel kanan" align="right" />
             </CardTitle>
-            {/** Status filters */}
-            <p className="pt-1 text-[11px] font-medium text-slate-500">Filter status</p>
-            <div className="flex flex-nowrap gap-1 overflow-x-auto overscroll-x-contain rounded-lg border border-slate-200 bg-slate-50 p-1 pb-2 [scrollbar-width:thin]">
+            {/** Filter tipe armada */}
+            <p className="pt-1 text-[11px] font-medium text-slate-500">Filter armada</p>
+            <div className="grid grid-cols-3 gap-1 rounded-lg border border-slate-200 bg-slate-50 p-1">
               {statusTabs.map((st) => (
                 <button
                   key={st.key}
                   type="button"
                   onClick={() => setStatusTab(st.key)} aria-pressed={statusTab === st.key}
                   className={cn(
-                    "shrink-0 whitespace-nowrap rounded-md px-2 py-2 text-[11px] font-semibold transition-all",
+                    "whitespace-nowrap rounded-md px-2 py-1.5 text-[11px] font-semibold text-center transition-all",
                     statusTab === st.key
-                      ? "bg-[#FEA103] text-white"
+                      ? "bg-[#FEA103] text-white shadow-2xs"
                       : "text-slate-500 hover:text-slate-800",
                   )}
                 >
@@ -1520,6 +1512,15 @@ function OperationalDashboard() {
               />
             </div>
 
+            {/* Table Header */}
+            <div className="grid grid-cols-[minmax(0,1.2fr)_64px_82px_minmax(0,1.1fr)_44px] items-center gap-2 border-y border-slate-200 bg-slate-50 px-2 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+              <span>Plat / Driver</span>
+              <span className="text-center">Jenis</span>
+              <span className="text-center">Status</span>
+              <span>Keberadaan</span>
+              <span className="sr-only">Kontak</span>
+            </div>
+
             {/* Vehicle list */}
             <div className="min-h-0 flex-1 space-y-0 overflow-y-auto">
               {map.isPending ? (
@@ -1533,7 +1534,8 @@ function OperationalDashboard() {
                   v.plat_nomor.toLowerCase().includes(ql) ||
                   (v.nama_driver ?? "").toLowerCase().includes(ql);
                 const matchStatus = (v: TrackingVehicle) =>
-                  statusTab === "all" || vehicleCategory(v) === statusTab;
+                  statusTab === "all" ||
+                  (statusTab === "pickup" ? isPickupVehicle(v) : !isPickupVehicle(v));
                 const shown = vehicles.filter(match).filter(matchStatus);
 
                 if (shown.length === 0) {
@@ -1562,39 +1564,45 @@ function OperationalDashboard() {
           </CardContent>
         </Card>
 
-        {/* ── KANAN: Detail Armada ── */}
-        <Card className="flex h-[640px] min-w-0 flex-col overflow-hidden rounded-lg border-slate-200">
-          <CardHeader className="shrink-0 px-3 pb-2 pt-4">
-            <CardTitle className="flex flex-wrap items-center gap-2 text-sm font-semibold">
-              <MapPin className={cn("h-4 w-4 shrink-0", selectedVehicle ? "text-amber-500" : "text-slate-300")} />
-              <span className="min-w-0 truncate">{selectedVehicle ? (selectedVehicle.plat_nomor || "-") : "Detail Armada"}</span>
+        {/* ── DRAWER KANAN: Detail Armada (muncul saat salah satu armada diklik) ── */}
+      </div>
 
-              {selectedVehicle && (() => {
-                const selLive = isOnline(selectedVehicle);
-                return (
-                  <span className={cn("inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-bold leading-none", selLive ? "bg-emerald-100 text-emerald-700" : "bg-rose-100 text-rose-600")}>
-                    <i className={cn("h-1.5 w-1.5 rounded-full", selLive ? "bg-emerald-500" : "bg-rose-500")} />
-                    {selLive ? "LIVE" : "OFF"}
-                  </span>
-                );
-              })()}
+      {selectedVehicle && (
+        <div className="pointer-events-none fixed inset-y-0 right-0 z-50 flex w-full justify-end">
+          <Card
+            className="pointer-events-auto flex h-full w-full max-w-lg flex-col overflow-hidden rounded-none border-l border-slate-200 bg-white shadow-2xl animate-in slide-in-from-right duration-200"
+          >
+            <CardHeader className="shrink-0 border-b border-slate-100 px-4 pb-3 pt-4">
+              <CardTitle className="flex items-center gap-2 text-sm font-semibold">
+                <MapPin className="h-4 w-4 shrink-0 text-amber-500" />
+                <span className="min-w-0 truncate">{selectedVehicle.plat_nomor || "-"}</span>
 
-              <InfoTip text="Log status kendaraan + riwayat" align="right" />
-              {selectedVehicle && (
-                <span className="ml-auto shrink-0 text-xs font-normal text-slate-400">
+                {(() => {
+                  const selLive = isOnline(selectedVehicle);
+                  return (
+                    <span className={cn("inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-bold leading-none", selLive ? "bg-emerald-100 text-emerald-700" : "bg-rose-100 text-rose-600")}>
+                      <i className={cn("h-1.5 w-1.5 rounded-full", selLive ? "bg-emerald-500" : "bg-rose-500")} />
+                      {selLive ? "LIVE" : "OFF"}
+                    </span>
+                  );
+                })()}
+
+                <span className="ml-auto shrink-0 text-xs font-normal text-slate-500">
                   {selectedVehicle.nama_driver || "-"}
                 </span>
-              )}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="flex min-h-0 flex-1 flex-col gap-2 overflow-hidden [&>div:not(:last-child)]:shrink-0 [&>input]:shrink-0 px-3 pb-3 pt-0">
-            {!selectedVehicle ? (
-              <p className="py-10 text-center text-sm text-slate-400">
-                Pilih armada untuk melihat detail
-              </p>
-            ) : (
-              <>
-                {/* Metric rows */}
+
+                <button
+                  type="button"
+                  onClick={() => setSelectedId(null)}
+                  className="ml-2 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
+                  title="Tutup Detail Armada"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="flex min-h-0 flex-1 flex-col gap-2 overflow-hidden [&>div:not(:last-child)]:shrink-0 [&>input]:shrink-0 px-4 pb-4 pt-3">
+              {/* Metric rows */}
                 {(() => {
                   const selLive = isOnline(selectedVehicle);
                   return (
@@ -1629,73 +1637,14 @@ function OperationalDashboard() {
                   );
                 })()}
 
-                {/* Tabs */}
-                <div className="flex items-center gap-0.5 rounded-md border border-slate-200 bg-slate-50 p-0.5">
-                  {(["jadwal", "riwayat"] as const).map((t) => (
-                    <button key={t} type="button" onClick={() => setDetailTab(t)}
-                      className={cn("flex-1 rounded px-2 py-1 text-[11px] font-bold capitalize transition-all",
-                        detailTab === t ? "bg-[#FEA103] text-white" : "text-slate-500 hover:text-slate-800",
-                      )}
-                    >
-                      {t}
-                    </button>
-                  ))}
-                </div>
-
-                {/* Tab: Jadwal */}
-                {detailTab === "jadwal" && (
-                  <>
-                    <input type="date" value={selectedDate} max={todayLocal()}
-                      onChange={(e) => setSelectedDate(e.target.value || "")}
-                      className="w-full rounded-md border border-slate-200 bg-white px-3 py-1.5 text-sm focus:border-[#0c1e3a] focus:outline-none focus:ring-2 focus:ring-[#0c1e3a]/20"
-                    />
-                    {isSelectedPickup && !loadingSelectedPickupLogs && selectedPickupTotalAwb > 0 && (
-                      <div className="flex shrink-0 items-center justify-between rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px]">
-                        <span className="font-semibold text-amber-800">Total AWB diangkut</span>
-                        <span className="font-bold tabular-nums text-amber-900">{formatNumber(selectedPickupTotalAwb)} AWB</span>
-                      </div>
-                    )}
-                    {isSelectedPickup ? (
-                      loadingSelectedPickupLogs ? (
-                        <Skeleton className="h-24 w-full" />
-                      ) : !(selectedPickupLogs ?? []).length ? (
-                        <div className="py-6 text-center text-xs text-slate-400">
-                          <p className="font-semibold text-slate-600">Belum ada kunjungan pickup pada {selectedDate}</p>
-                          <p className="mt-1 text-[11px]">Tidak ada log penjemputan barang untuk driver ini.</p>
-                        </div>
-                      ) : (
-                        <div className="space-y-1.5 min-h-0 overflow-y-auto">
-                          {(selectedPickupLogs ?? []).map((l) => (
-                            <div key={l.id_log} className="p-2 rounded-lg border border-slate-100 bg-slate-50 text-xs flex items-center justify-between gap-2">
-                              <div className="min-w-0">
-                                <p className="font-semibold text-slate-900 truncate">{l.asal_seller || "Seller"}</p>
-                                <p className="text-[10px] text-slate-500 capitalize">{l.status?.replace(/_/g, " ")} {l.catatan ? "· " + l.catatan : ""}</p>
-                              </div>
-                              <div className="text-right shrink-0">
-                                <span className="font-bold text-amber-800">{l.jumlah_barang || 0} AWB</span>
-                                <span className="text-[10px] text-slate-500 block">{l.koli || 0} koli · {l.ecer || 0} ecer</span>
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      )
-                    ) : loadingHistory || resolvingHistory ? (
-                      <Skeleton className="h-24 w-full" />
-                    ) : driverHistory.length === 0 ? (
-                      <p className="py-6 text-center text-sm text-slate-400">{historyMetadataError ? "Data driver ritase gagal dimuat. Buka Riwayat untuk melihat log kendaraan." : "Tidak ada aktivitas untuk driver dan kendaraan ini pada tanggal terpilih."}</p>
-                    ) : (
-                      <DashboardLogTable key={`${selectedId}-${selectedDate}-${detailTab}`} events={driverHistory} activeRitaseId={selectedRitaseId ?? undefined} ritaseInfoMap={historyInfoMap} />
-                    )}
-                  </>
-                )}
-
-                {/* Tab: Riwayat */}
-                {detailTab === "riwayat" && (
-                  <>
-                    <input type="date" value={selectedDate} max={todayLocal()}
-                      onChange={(e) => setSelectedDate(e.target.value || "")}
-                      className="w-full rounded-md border border-slate-200 bg-white px-3 py-1.5 text-sm focus:border-[#0c1e3a] focus:outline-none focus:ring-2 focus:ring-[#0c1e3a]/20"
-                    />
+                {/* Riwayat Aktivitas */}
+                <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  Riwayat Aktivitas
+                </p>
+                <input type="date" value={selectedDate} max={todayLocal()}
+                  onChange={(e) => setSelectedDate(e.target.value || "")}
+                  className="w-full rounded-md border border-slate-200 bg-white px-3 py-1.5 text-sm focus:border-[#0c1e3a] focus:outline-none focus:ring-2 focus:ring-[#0c1e3a]/20"
+                />
                     {isSelectedPickup && !loadingSelectedPickupLogs && selectedPickupTotalAwb > 0 && (
                       <div className="flex shrink-0 items-center justify-between rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px]">
                         <span className="font-semibold text-amber-800">Total AWB diangkut</span>
@@ -1730,15 +1679,12 @@ function OperationalDashboard() {
                     ) : (history ?? []).length === 0 ? (
                       <p className="py-6 text-center text-sm text-slate-400">Belum ada riwayat status</p>
                     ) : (
-                      <DashboardLogTable key={`${selectedId}-${selectedDate}-${detailTab}`} events={history ?? []} activeRitaseId={selectedRitaseId ?? undefined} ritaseInfoMap={historyInfoMap} />
+                      <DashboardLogTable key={`${selectedId}-${selectedDate}-riwayat`} events={history ?? []} activeRitaseId={selectedRitaseId ?? undefined} ritaseInfoMap={historyInfoMap} />
                     )}
-                  </>
-                )}
-              </>
-            )}
-          </CardContent>
-        </Card>
-      </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
 
     </div>
   );
