@@ -128,7 +128,6 @@ export function JadwalToolbar({
               <input
                 ref={dateInputRef}
                 type="date"
-                min={yesterdayStr}
                 value={selectedDate}
                 onChange={(e) => {
                   if (e.target.value) {

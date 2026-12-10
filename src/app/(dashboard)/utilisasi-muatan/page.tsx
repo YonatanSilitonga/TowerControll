@@ -23,7 +23,7 @@ export default function UtilisasiMuatanPage() {
   return (
     <UtilisasiReport
       title="Utilisasi Muatan"
-      description="Rata-rata keterisian muatan per kendaraan — harian, mingguan per kategori hari, dan bulanan."
+      description="Rata-rata keterisian muatan per kendaraan — harian per kategori hari (Peak/Normal/Low)."
       crumbs={[{ label: "Utilisasi Muatan" }]}
       canManageCategories
       canManageVehicleCapacity

@@ -119,3 +119,21 @@ export function addDays(dateStr: string, days: number): string {
   date.setUTCDate(date.getUTCDate() + days);
   return date.toISOString().slice(0, 10);
 }
+
+/**
+ * Rentang minggu berjalan (Senin–Minggu) yang dibatasi sampai `today`.
+ * Contoh: hari ini Senin → { start: Senin, end: Senin }.
+ */
+export function weekRangeWIB(today: string): { start: string; end: string } {
+  const parts = today.slice(0, 10).split("-").map(Number);
+  if (parts.length !== 3 || parts.some(Number.isNaN)) {
+    return { start: today, end: today };
+  }
+  const [y, m, d] = parts;
+  const date = new Date(Date.UTC(y, m - 1, d));
+  const daysSinceMonday = (date.getUTCDay() + 6) % 7;
+  date.setUTCDate(date.getUTCDate() - daysSinceMonday);
+  const start = date.toISOString().slice(0, 10);
+  const sunday = addDays(start, 6);
+  return { start, end: today < sunday ? today : sunday };
+}

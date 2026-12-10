@@ -24,6 +24,7 @@ interface JadwalListProps {
   selectedDate: string;
   todayStr: string;
   isWhisnu: boolean;
+  isReadOnly: boolean;
   contactDrivers?: DriverArmada[];
   locationLookup: Map<string, [number, number]>;
   onOpenGenerateModal: () => void;
@@ -44,6 +45,7 @@ export function JadwalList({
   selectedDate,
   todayStr,
   isWhisnu,
+  isReadOnly,
   contactDrivers,
   locationLookup,
   onOpenGenerateModal,
@@ -160,12 +162,13 @@ export function JadwalList({
 
                 {/* Edit / Delete actions */}
                 <div className="flex items-center gap-1.5 shrink-0">
-                  {(isWhisnu ||
-                    (r.status !== "selesai" &&
-                      !(
-                        r.status === "direncanakan" &&
-                        isRitaseExpired(r.jam_selesai, r.tanggal, r.jam_mulai)
-                      ))) && (
+                  {!isReadOnly &&
+                    (isWhisnu ||
+                      (r.status !== "selesai" &&
+                        !(
+                          r.status === "direncanakan" &&
+                          isRitaseExpired(r.jam_selesai, r.tanggal, r.jam_mulai)
+                        ))) && (
                     <button
                       type="button"
                       onClick={() => onEditRitase(r)}
@@ -175,13 +178,14 @@ export function JadwalList({
                       Edit
                     </button>
                   )}
-                  {(isWhisnu ||
-                    (r.status === "direncanakan" &&
-                      !isRitaseExpired(
-                        r.jam_selesai,
-                        r.tanggal,
-                        r.jam_mulai,
-                      ))) && (
+                  {!isReadOnly &&
+                    (isWhisnu ||
+                      (r.status === "direncanakan" &&
+                        !isRitaseExpired(
+                          r.jam_selesai,
+                          r.tanggal,
+                          r.jam_mulai,
+                        ))) && (
                     <button
                       type="button"
                       onClick={() => onDeleteRitase(r.id_ritase, r.kode_ritase)}

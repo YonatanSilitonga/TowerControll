@@ -164,6 +164,7 @@ export default function JadwalPage() {
   };
 
   const handleDelete = async (idRitase: number, kode: string) => {
+    if (isTooOld) return;
     const confirmed = await swal.confirm(
       "Hapus Ritase?",
       `Ritase ${kode} akan dihapus permanen. Tindakan ini tidak dapat dibatalkan.`,
@@ -254,7 +255,7 @@ export default function JadwalPage() {
           <AlertTriangle className="h-4 w-4 shrink-0 text-amber-500" />
           <p className="text-xs font-medium text-amber-700 dark:text-amber-300">
             {isTooOld
-              ? "Tanggal terlalu lama. Maksimal Kemarin."
+              ? "Mode riwayat: tanggal ini hanya dapat dilihat. Generate, Buat Jadwal Manual, Edit, dan Hapus dinonaktifkan."
               : "Untuk Kemarin hanya bisa Buat Jadwal Manual. Generate Otomatis tidak tersedia."}
           </p>
         </div>
@@ -280,7 +281,10 @@ export default function JadwalPage() {
         incomingCount={incomingCount}
         ritaseOptions={ritaseOptions}
         isManualDisabled={isTooOld}
-        onOpenCreateModal={() => setShowCreateModal(true)}
+        onOpenCreateModal={() => {
+          if (isTooOld) return;
+          setShowCreateModal(true);
+        }}
       />
 
       {deleteMutation.error && <MutationError error={deleteMutation.error} />}
@@ -293,10 +297,17 @@ export default function JadwalPage() {
         selectedDate={selectedDate}
         todayStr={todayStr}
         isWhisnu={isWhisnu}
+        isReadOnly={isTooOld}
         contactDrivers={contactDrivers}
         locationLookup={locationLookup}
-        onOpenGenerateModal={() => setShowGenerateModal(true)}
-        onEditRitase={(r) => setEditingRitase(r)}
+        onOpenGenerateModal={() => {
+          if (isTooOld) return;
+          setShowGenerateModal(true);
+        }}
+        onEditRitase={(r) => {
+          if (isTooOld) return;
+          setEditingRitase(r);
+        }}
         onDeleteRitase={handleDelete}
         onSelectFoto={setSelectedFoto}
       />

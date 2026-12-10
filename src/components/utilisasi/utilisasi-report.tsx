@@ -17,19 +17,28 @@ import {
 } from "@/components/utilisasi/daily-matrix";
 import { DayCategoryEditor } from "@/components/utilisasi/day-category-editor";
 import { DrilldownModal } from "@/components/utilisasi/drilldown-modal";
-import { MonthlyMatrix } from "@/components/utilisasi/monthly-matrix";
 import { TripTable } from "@/components/utilisasi/trip-table";
 import { VehicleCapacityModal } from "@/components/utilisasi/vehicle-capacity-modal";
 import { VehicleDailyModal } from "@/components/utilisasi/vehicle-daily-modal";
-import { WeeklyMatrix } from "@/components/utilisasi/weekly-matrix";
 import {
   useDayCategories,
   useDeleteDayCategory,
   useUpsertDayCategory,
   useUtilisasi,
 } from "@/hooks/use-utilisasi";
-import { addDays, todayWIB } from "@/lib/day-category";
+import {
+  CATEGORY_LABEL,
+  CATEGORY_ORDER,
+  CATEGORY_TONE,
+  addDays,
+  todayWIB,
+  weekRangeWIB,
+} from "@/lib/day-category";
 import { cn, exportCsv, formatNumber } from "@/lib/utils";
+import type { DailyGroup, DayCategory, UtilisasiCoverage } from "@/types/utilisasi";
+
+type UtilisasiTab = DayCategory | "detail";
+type PresetKey = "mingguan" | "30" | "90" | "bulan-ini";
 
 function presetRange(days: number, today: string): { start: string; end: string } {
   return { start: addDays(today, -(days - 1)), end: today };
@@ -57,7 +66,8 @@ export function UtilisasiReport({
   const [today, setToday] = useState("");
   const [start, setStart] = useState("");
   const [end, setEnd] = useState("");
-  const [tab, setTab] = useState("harian");
+  const [tab, setTab] = useState<UtilisasiTab>("normal");
+  const [category, setCategory] = useState<DayCategory>("normal");
   const [drill, setDrill] = useState<DrillTarget | null>(null);
   const [vehicleDrill, setVehicleDrill] = useState<VehicleTarget | null>(null);
   const [showEditor, setShowEditor] = useState(false);
@@ -76,16 +86,54 @@ export function UtilisasiReport({
     setEnd(r.end);
   }, []);
 
-  const activePreset = useMemo(() => {
+  const activePreset = useMemo<PresetKey | null>(() => {
     if (!today) return null;
+    const mingguan = weekRangeWIB(today);
+    if (start === mingguan.start && end === mingguan.end) return "mingguan";
     const r30 = presetRange(30, today);
-    const r7 = presetRange(7, today);
     const r90 = presetRange(90, today);
-    if (start === r30.start && end === r30.end) return 30;
-    if (start === r7.start && end === r7.end) return 7;
-    if (start === r90.start && end === r90.end) return 90;
+    if (start === r30.start && end === r30.end) return "30";
+    if (start === r90.start && end === r90.end) return "90";
+    if (start === `${today.slice(0, 7)}-01` && end === today) return "bulan-ini";
     return null;
   }, [start, end, today]);
+
+  const activeCategory: DayCategory = tab === "detail" ? category : tab;
+
+  const dailyByCategory = useMemo<Record<DayCategory, DailyGroup[]>>(() => {
+    const map: Record<DayCategory, DailyGroup[]> = {
+      peak: [],
+      normal: [],
+      low: [],
+    };
+    for (const group of data?.daily ?? []) {
+      map[group.day_category].push(group);
+    }
+    return map;
+  }, [data]);
+
+  const activeDaily = useMemo(
+    () => data?.daily.filter((g) => g.day_category === activeCategory) ?? [],
+    [data, activeCategory]
+  );
+
+  const activeTrips = useMemo(
+    () => data?.trips.filter((t) => t.day_category === activeCategory) ?? [],
+    [data, activeCategory]
+  );
+
+  const activeCoverage = useMemo<UtilisasiCoverage>(() => {
+    const total = activeTrips.length;
+    const withKoli = activeTrips.filter((t) => t.koli > 0).length;
+    const withAwb = activeTrips.filter((t) => t.awb > 0).length;
+    return {
+      total_trips: total,
+      trips_with_koli: withKoli,
+      trips_with_awb: withAwb,
+      koli_pct: total > 0 ? (withKoli / total) * 100 : 0,
+      awb_pct: total > 0 ? (withAwb / total) * 100 : 0,
+    };
+  }, [activeTrips]);
 
   const handleStart = (value: string) => {
     setStart(value);
@@ -100,7 +148,7 @@ export function UtilisasiReport({
   const handleExport = () => {
     if (!data) return;
     exportCsv(
-      `${exportName}_${start}_${end}`,
+      `${exportName}_${activeCategory}_${start}_${end}`,
       [
         "Tanggal",
         "Kategori Hari",
@@ -118,7 +166,7 @@ export function UtilisasiReport({
         "Koli",
         "AWB",
       ],
-      data.trips.map((t) => [
+      activeTrips.map((t) => [
         t.tanggal,
         t.day_category,
         t.plat_nomor,
@@ -139,13 +187,12 @@ export function UtilisasiReport({
   };
 
   const vehicleCount = useMemo(() => {
-    if (!data) return 0;
     const ids = new Set<number>();
-    for (const g of data.daily) for (const v of g.vehicles) ids.add(v.id_kendaraan);
+    for (const t of activeTrips) ids.add(t.id_kendaraan);
     return ids.size;
-  }, [data]);
+  }, [activeTrips]);
 
-  const tripCount = data?.trips.length ?? 0;
+  const tripCount = activeTrips.length;
 
   return (
     <div className="space-y-4">
@@ -203,29 +250,31 @@ export function UtilisasiReport({
             </div>
           </div>
 
-          <div className="flex w-full items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 sm:w-auto sm:flex-wrap sm:pb-0">
-            {[7, 30, 90].map((n) => (
+          <div className="flex flex-wrap items-center gap-1.5">
+            {[
+              { key: "mingguan" as PresetKey, label: "Mingguan", range: () => weekRangeWIB(today) },
+              { key: "30" as PresetKey, label: "30 hari", range: () => presetRange(30, today) },
+              { key: "90" as PresetKey, label: "90 hari", range: () => presetRange(90, today) },
+            ].map((preset) => (
               <Button
-                key={n}
+                key={preset.key}
                 type="button"
                 size="sm"
-                className="shrink-0"
-                variant={activePreset === n ? "default" : "outline"}
+                variant={activePreset === preset.key ? "default" : "outline"}
                 disabled={!today}
                 onClick={() => {
-                  const r = presetRange(n, today);
+                  const r = preset.range();
                   setStart(r.start);
                   setEnd(r.end);
                 }}
               >
-                {n} hari
+                {preset.label}
               </Button>
             ))}
             <Button
               type="button"
               size="sm"
-              className="shrink-0"
-              variant="outline"
+              variant={activePreset === "bulan-ini" ? "default" : "outline"}
               disabled={!today}
               onClick={() => {
                 setStart(`${today.slice(0, 7)}-01`);
@@ -272,18 +321,30 @@ export function UtilisasiReport({
         </div>
       ) : (
         <>
-          <CoverageBanner coverage={data.meta.coverage} />
+          <CoverageBanner
+            coverage={activeCoverage}
+            emptyMessage={`Belum ada ritase ${CATEGORY_LABEL[activeCategory]} pada periode ini.`}
+          />
 
-          <Tabs value={tab} onValueChange={setTab}>
-            <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-              <TabsList className="h-auto w-full justify-start overflow-x-auto no-scrollbar sm:w-auto">
-                <TabsTrigger value="harian" className="shrink-0">Harian</TabsTrigger>
-                <TabsTrigger value="mingguan" className="shrink-0">Mingguan</TabsTrigger>
-                <TabsTrigger value="bulanan" className="shrink-0">Bulanan</TabsTrigger>
-                <TabsTrigger value="detail" className="shrink-0">Detail Ritase</TabsTrigger>
+          <Tabs
+            value={tab}
+            onValueChange={(value) => {
+              const next = value as UtilisasiTab;
+              setTab(next);
+              if (next !== "detail") setCategory(next);
+            }}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <TabsList className="h-auto flex-wrap">
+                {CATEGORY_ORDER.map((cat) => (
+                  <TabsTrigger key={cat} value={cat}>
+                    {CATEGORY_LABEL[cat]}
+                  </TabsTrigger>
+                ))}
+                <TabsTrigger value="detail">Detail Ritase</TabsTrigger>
               </TabsList>
 
-              {canManageCategories && tab === "harian" && (
+              {canManageCategories && tab !== "detail" && (
                 <Button
                   type="button"
                   size="sm"
@@ -297,74 +358,74 @@ export function UtilisasiReport({
               )}
             </div>
 
-            <TabsContent value="harian" className="mt-3 space-y-3 sm:space-y-4">
-              <div className="space-y-1">
+            {CATEGORY_ORDER.map((cat) => (
+              <TabsContent key={cat} value={cat} className="mt-3 space-y-4">
                 <p className="text-xs text-slate-400">
-                  Klik nama kendaraan untuk melihat card muatan per hari. Klik sel tanggal untuk rincian Rit 1/2/3.
+                  Menampilkan hanya hari {CATEGORY_LABEL[cat]}. Klik nama kendaraan
+                  untuk melihat card muatan per hari; klik sel tanggal untuk rincian
+                  Rit 1/2/3.
                 </p>
-                <p className="text-[11px] font-medium text-slate-400 sm:hidden">
-                  Geser tabel ke samping untuk melihat tanggal lainnya →
-                </p>
-              </div>
-              <DailyMatrix
-                groups={data.daily}
-                onDrill={setDrill}
-                onVehicleClick={setVehicleDrill}
-              />
-              {canManageCategories && showEditor && (
-                <DayCategoryEditor
-                  items={categoriesQuery.data?.items ?? []}
-                  loading={categoriesQuery.isLoading}
-                  saving={upsertCategory.isPending || deleteCategory.isPending}
-                  onSave={(tanggal, kategori) =>
-                    upsertCategory.mutate({ tanggal, kategori })
-                  }
-                  onReset={(tanggal) => deleteCategory.mutate(tanggal)}
+                <DailyMatrix
+                  groups={dailyByCategory[cat]}
+                  onDrill={setDrill}
+                  onVehicleClick={setVehicleDrill}
+                  emptyText={`Tidak ada hari ${CATEGORY_LABEL[cat]} pada periode ini.`}
                 />
-              )}
-            </TabsContent>
+              </TabsContent>
+            ))}
 
-            <TabsContent value="mingguan" className="mt-3 space-y-3 sm:space-y-4">
-              <div className="space-y-1">
-                <p className="text-xs text-slate-400">
-                  Rata-rata per kategori hari: hanya ritase yang punya data metrik yang masuk penyebut.
-                </p>
-                <p className="text-[11px] font-medium text-slate-400 sm:hidden">
-                  Geser tabel ke samping untuk melihat kategori lainnya →
-                </p>
+            <TabsContent value="detail" className="mt-3 space-y-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-medium text-slate-500">
+                  Kategori:
+                </span>
+                {CATEGORY_ORDER.map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setCategory(cat)}
+                    className={cn(
+                      "inline-flex rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-wide ring-1 ring-inset transition-colors",
+                      category === cat
+                        ? CATEGORY_TONE[cat]
+                        : "bg-slate-50 text-slate-400 ring-slate-200 hover:bg-slate-100 dark:bg-slate-900 dark:text-slate-500 dark:ring-slate-700"
+                    )}
+                  >
+                    {CATEGORY_LABEL[cat]}
+                  </button>
+                ))}
               </div>
-              <WeeklyMatrix groups={data.weekly} onDrill={setDrill} />
-            </TabsContent>
-
-            <TabsContent value="bulanan" className="mt-3 space-y-3 sm:space-y-4">
-              <div className="space-y-1">
-                <p className="text-xs text-slate-400">
-                  Rata-rata dari nilai mingguan yang berdata (minggu tanpa data tidak dihitung).
-                </p>
-                <p className="text-[11px] font-medium text-slate-400 sm:hidden">
-                  Geser tabel ke samping untuk melihat bulan lainnya →
-                </p>
-              </div>
-              <MonthlyMatrix groups={data.monthly} onDrill={setDrill} />
-            </TabsContent>
-
-            <TabsContent value="detail" className="mt-3">
-              <TripTable trips={data.trips} />
+              <TripTable
+                trips={activeTrips}
+                emptyText={`Tidak ada ritase ${CATEGORY_LABEL[category]} pada periode ini.`}
+              />
             </TabsContent>
           </Tabs>
+
+          {canManageCategories && showEditor && tab !== "detail" && (
+            <DayCategoryEditor
+              items={categoriesQuery.data?.items ?? []}
+              loading={categoriesQuery.isLoading}
+              saving={upsertCategory.isPending || deleteCategory.isPending}
+              onSave={(tanggal, kategori) =>
+                upsertCategory.mutate({ tanggal, kategori })
+              }
+              onReset={(tanggal) => deleteCategory.mutate(tanggal)}
+            />
+          )}
         </>
       )}
 
       <VehicleDailyModal
         vehicle={vehicleDrill}
-        groups={data?.daily ?? []}
+        groups={activeDaily}
         onClose={() => setVehicleDrill(null)}
       />
       <VehicleCapacityModal
         open={showCapacityModal}
         onClose={() => setShowCapacityModal(false)}
       />
-      <DrilldownModal target={drill} trips={data?.trips ?? []} onClose={() => setDrill(null)} />
+      <DrilldownModal target={drill} trips={activeTrips} onClose={() => setDrill(null)} />
 
       <p className="flex items-center gap-1.5 text-[10px] text-slate-400">
         <Gauge className="h-3 w-3" />

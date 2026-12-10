@@ -39,13 +39,14 @@ interface Props {
   groups: DailyGroup[];
   onDrill: (target: DrillTarget) => void;
   onVehicleClick: (target: VehicleTarget) => void;
+  emptyText?: string;
 }
 
 function unitOf(metric: DailyVehicle["metric"]) {
   return metric === "koli" ? "koli" : "AWB";
 }
 
-export function DailyMatrix({ groups, onDrill, onVehicleClick }: Props) {
+export function DailyMatrix({ groups, onDrill, onVehicleClick, emptyText }: Props) {
   const vehicles = useMemo(() => {
     const map = new Map<number, DailyVehicle>();
     for (const g of groups) {
@@ -59,7 +60,7 @@ export function DailyMatrix({ groups, onDrill, onVehicleClick }: Props) {
   if (groups.length === 0 || vehicles.length === 0) {
     return (
       <div className="rounded-xl border bg-card p-8 text-center text-sm text-slate-400">
-        Belum ada data harian pada rentang ini.
+        {emptyText ?? "Belum ada data harian pada rentang ini."}
       </div>
     );
   }

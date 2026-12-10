@@ -54,7 +54,7 @@ export const ROLE_MENU: Record<UserRole, string[]> = {
     "dashboard", "utilisasi-muatan", "armada-live-map",
     "armada", "armada-vehicles", "armada-drivers", "armada-sellers", "armada-trips",
     "implan", "dropper", "implan-dilayani", "seller-dilayani", "dropper-dilayani", "driver-rute",
-    "riwayat-pickup", "riwayat-dropper", "jadwal", "manifest-foto",
+    "riwayat-pickup", "riwayat-dropper", "riwayat-outgoing", "jadwal", "manifest-foto",
     "section-armada", "section-muatan",
     "export-excel", "tindakan",
   ],
@@ -62,7 +62,7 @@ export const ROLE_MENU: Record<UserRole, string[]> = {
     "dashboard", "utilisasi-muatan", "armada-live-map",
     "armada", "armada-vehicles", "armada-drivers", "armada-sellers", "armada-implants", "armada-trips",
     "implan", "dropper",
-    "riwayat-implan", "riwayat-pickup", "riwayat-dropper", "jadwal", "manifest-foto",
+    "riwayat-implan", "riwayat-pickup", "riwayat-dropper", "riwayat-outgoing", "jadwal", "manifest-foto",
     "section-armada", "section-muatan",
     "export-excel",
   ],
@@ -73,7 +73,7 @@ export const ROLE_MENU: Record<UserRole, string[]> = {
   ],
   // koor_gudang (fadel): tanpa Jadwal Ritase & Foto Manifest — fokus Gudang.
   koor_gudang: [
-    "dashboard", "armada-live-map",
+    "dashboard", "armada-live-map", "gudang",
     "riwayat-pickup",
   ],
   driver: ["dashboard"],

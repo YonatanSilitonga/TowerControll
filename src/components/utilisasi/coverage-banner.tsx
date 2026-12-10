@@ -4,12 +4,18 @@ import { AlertBanner } from "@/components/ui/alert-banner";
 import { formatNumber } from "@/lib/utils";
 import type { UtilisasiCoverage } from "@/types/utilisasi";
 
-export function CoverageBanner({ coverage }: { coverage: UtilisasiCoverage }) {
+export function CoverageBanner({
+  coverage,
+  emptyMessage,
+}: {
+  coverage: UtilisasiCoverage;
+  emptyMessage?: string;
+}) {
   if (coverage.total_trips === 0) {
     return (
       <AlertBanner
         type="info"
-        message="Belum ada ritase outgoing pada rentang tanggal ini."
+        message={emptyMessage ?? "Belum ada ritase outgoing pada rentang tanggal ini."}
       />
     );
   }

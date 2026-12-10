@@ -23,7 +23,7 @@ export default function EfektivitasArmadaPage() {
   return (
     <UtilisasiReport
       title="Efektivitas Armada"
-      description="Pemantauan keterisian muatan armada — harian, mingguan, bulanan, dan detail ritase."
+      description="Pemantauan keterisian muatan armada — harian per kategori hari (Peak/Normal/Low) dan detail ritase."
       crumbs={[{ label: "Efektivitas Armada" }]}
       canManageCategories={false}
       exportName="efektivitas-armada"

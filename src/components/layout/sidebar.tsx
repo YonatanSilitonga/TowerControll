@@ -50,6 +50,7 @@ export interface NavItem {
 const NAV: NavItem[] = [
   { label: "Dasbor", href: "/", icon: LayoutDashboard, key: "dashboard" },
   { label: "Live Maps", href: "/armada/live-map", icon: MapPin, key: "armada-live-map" },
+  { label: "Muatan Outgoing", href: "/gudang", icon: Warehouse, key: "gudang" },
   { label: "Penjadwalan Driver", href: "/jadwal", icon: Calendar, key: "jadwal" },
   {
     label: "Armada",
@@ -75,6 +76,7 @@ const NAV: NavItem[] = [
       { label: "Riwayat Implan", href: "/riwayat-implan", key: "riwayat-implan" },
       { label: "Riwayat Pickup", href: "/riwayat-pickup", key: "riwayat-pickup" },
       { label: "Riwayat Dropper", href: "/riwayat-dropper", key: "riwayat-dropper" },
+      { label: "Riwayat Outgoing", href: "/riwayat-outgoing", key: "riwayat-outgoing" },
       { label: "Kelola Muatan", href: "/implan", key: "implan" },
     ],
   },
