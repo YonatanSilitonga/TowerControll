@@ -17,6 +17,7 @@ import {
   Store,
   Truck,
   Users,
+  Warehouse,
   type LucideIcon,
 } from "lucide-react";
 import { FleetEffectivenessCard } from "@/components/dashboard/fleet-effectiveness-card";
@@ -40,6 +41,7 @@ const TONES = {
   blue: "bg-blue-100 text-blue-700",
   rose: "bg-rose-100 text-rose-700",
   slate: "bg-slate-100 text-slate-600",
+  sky: "bg-sky-100 text-sky-700",
 } as const;
 
 type Tone = keyof typeof TONES;
@@ -196,17 +198,62 @@ function MiniStat({
   );
 }
 
+function AttentionGroup({
+  title,
+  items,
+  tone,
+}: {
+  title: string;
+  items: GatewayAlertItem[];
+  tone: "rose" | "amber";
+}) {
+  if (items.length === 0) return null;
+
+  return (
+    <div className="space-y-1">
+      <div className="flex items-center gap-1.5">
+        <span
+          className={cn(
+            "h-1.5 w-1.5 rounded-full",
+            tone === "rose" ? "bg-rose-500" : "bg-amber-500"
+          )}
+        />
+        <p
+          className={cn(
+            "text-[9px] font-bold uppercase tracking-wider",
+            tone === "rose" ? "text-rose-700" : "text-amber-700"
+          )}
+        >
+          {title}
+        </p>
+        <span
+          className={cn(
+            "rounded-full px-1.5 py-0.5 text-[9px] font-bold tabular-nums",
+            tone === "rose"
+              ? "bg-rose-100 text-rose-700"
+              : "bg-amber-100 text-amber-700"
+          )}
+        >
+          {items.length}
+        </span>
+      </div>
+      <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+        {items.map((item) => (
+          <AttentionDriverRow key={item.idRitase} item={item} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function AttentionDriverRow({ item }: { item: GatewayAlertItem }) {
-  const isUnfinished = item.kind === "unfinished";
   const label = item.isOverdue
     ? `Terlambat ${Math.abs(item.diffMinutes)} mnt`
-    : isUnfinished
-      ? "Tidak selesai"
-      : item.jamTiba
-        ? item.diffMinutes === 0
-          ? "Tepat waktu"
-          : `Hampir terlambat (${item.diffMinutes} mnt)`
-        : `Sisa ${item.diffMinutes} mnt`;
+    : item.jamTiba
+      ? item.diffMinutes === 0
+        ? "Tepat waktu"
+        : `Hampir terlambat (${item.diffMinutes} mnt)`
+      : `Sisa ${item.diffMinutes} mnt`;
 
   return (
     <div
@@ -214,16 +261,14 @@ function AttentionDriverRow({ item }: { item: GatewayAlertItem }) {
         "rounded-lg border px-2 py-1.5",
         item.isOverdue
           ? "border-rose-200 bg-rose-50/70"
-          : isUnfinished
-            ? "border-slate-200 bg-slate-50/80"
-            : "border-amber-200 bg-amber-50/70"
+          : "border-amber-200 bg-amber-50/70"
       )}
     >
       <div className="flex items-start gap-2">
         <span
           className={cn(
             "mt-1 h-1.5 w-1.5 shrink-0 rounded-full",
-            item.isOverdue ? "bg-rose-500" : isUnfinished ? "bg-slate-400" : "bg-amber-500"
+            item.isOverdue ? "bg-rose-500" : "bg-amber-500"
           )}
         />
         <div className="min-w-0 flex-1">
@@ -244,11 +289,7 @@ function AttentionDriverRow({ item }: { item: GatewayAlertItem }) {
           <p
             className={cn(
               "text-[10px] font-bold",
-              item.isOverdue
-                ? "text-rose-700"
-                : isUnfinished
-                  ? "text-slate-500"
-                  : "text-amber-700"
+              item.isOverdue ? "text-rose-700" : "text-amber-700"
             )}
           >
             {label}
@@ -309,8 +350,8 @@ function DirectorDashboardSkeleton() {
         </div>
         <Skeleton className="h-9 w-44" />
       </div>
-      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5">
-        {Array.from({ length: 5 }).map((_, index) => (
+      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
+        {Array.from({ length: 6 }).map((_, index) => (
           <Skeleton key={index} className="h-[150px] rounded-xl" />
         ))}
       </div>
@@ -331,7 +372,6 @@ export function DirectorDashboard() {
   const data = useDirectorDashboard(selectedDate);
   const attention = useRitaseGatewayAlerts({
     tanggal: selectedDate,
-    includeUnfinished: true,
   });
 
   if (data.isLoading && !data.summary) {
@@ -365,6 +405,9 @@ export function DirectorDashboard() {
         a.nama.localeCompare(b.nama, "id")
     )
     .slice(0, 5);
+
+  const lateItems = attention.items.filter((item) => item.kind === "overdue");
+  const nearItems = attention.items.filter((item) => item.kind === "warning");
 
   return (
     <div className="flex flex-col gap-3">
@@ -404,7 +447,7 @@ export function DirectorDashboard() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5">
+      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
         <HeroCard
           label="Total Muatan"
           value={data.loading.muatan ? "—" : formatNumber(data.totalMuatan)}
@@ -419,6 +462,22 @@ export function DirectorDashboard() {
             <MiniStat label="Implan" value={formatNumber(data.implanMuatan)} hint="AWB" icon={Gem} />
             <MiniStat label="Pickup" value={formatNumber(data.pickupMuatan)} hint="AWB" icon={Store} />
             <MiniStat label="Dropper" value={formatNumber(data.dropperMuatan)} hint="AWB" icon={Truck} />
+          </div>
+        </HeroCard>
+
+        <HeroCard
+          label="Muatan Outgoing"
+          value={data.loading.muatan ? "—" : formatNumber(data.outgoingKoli)}
+          unit="koli"
+          icon={Warehouse}
+          tone="sky"
+          href={`/riwayat-outgoing?tanggal=${selectedDate}`}
+          info="Total koli input koor OG untuk rit outgoing 1–3 pada tanggal terpilih. Ecer dan HV dihitung terpisah."
+        >
+          <div className="grid grid-cols-3 gap-1.5">
+            <MiniStat label="Ecer" value={formatNumber(data.outgoingEcer)} hint="ecer" />
+            <MiniStat label="HV" value={formatNumber(data.outgoingHv)} hint="item" />
+            <MiniStat label="Grup" value={formatNumber(data.outgoingGroups)} hint="input" />
           </div>
         </HeroCard>
 
@@ -541,16 +600,28 @@ export function DirectorDashboard() {
             </div>
             <div className="flex shrink-0 items-center gap-1.5">
               {attention.items.length > 0 && (
-                <span
-                  className={cn(
-                    "whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-bold tabular-nums",
-                    attention.hasCritical
-                      ? "bg-rose-100 text-rose-700"
-                      : "bg-amber-100 text-amber-700"
-                  )}
-                >
-                  {attention.items.length} driver
-                </span>
+                <div className="flex items-center gap-1">
+                  <span
+                    className={cn(
+                      "whitespace-nowrap rounded-full px-2 py-0.5 text-[9px] font-bold tabular-nums sm:text-[10px]",
+                      lateItems.length > 0
+                        ? "bg-rose-100 text-rose-700"
+                        : "bg-slate-100 text-slate-500"
+                    )}
+                  >
+                    Terlambat {lateItems.length}
+                  </span>
+                  <span
+                    className={cn(
+                      "whitespace-nowrap rounded-full px-2 py-0.5 text-[9px] font-bold tabular-nums sm:text-[10px]",
+                      nearItems.length > 0
+                        ? "bg-amber-100 text-amber-700"
+                        : "bg-slate-100 text-slate-500"
+                    )}
+                  >
+                    Hampir {nearItems.length}
+                  </span>
+                </div>
               )}
               <Link
                 href={`/perlu-perhatian?tanggal=${attention.selectedDate}`}
@@ -583,7 +654,7 @@ export function DirectorDashboard() {
           ) : attention.items.length === 0 ? (
             <div className="flex flex-1 flex-col items-center justify-center gap-1 py-5 text-center">
               <p className="text-[11px] font-medium text-slate-500">
-                Tidak ada driver yang hampir terlambat.
+                Tidak ada driver terlambat atau hampir terlambat.
               </p>
               <p className="max-w-[220px] text-[9px] leading-relaxed text-slate-400">
                 {attention.isHistorical
@@ -592,10 +663,13 @@ export function DirectorDashboard() {
               </p>
             </div>
           ) : (
-            <div className="grid max-h-[220px] grid-cols-1 content-start gap-1.5 overflow-y-auto pr-0.5 sm:grid-cols-2">
-              {attention.items.map((item) => (
-                <AttentionDriverRow key={item.idRitase} item={item} />
-              ))}
+            <div className="max-h-[220px] space-y-2 overflow-y-auto pr-0.5">
+              <AttentionGroup title="Terlambat" items={lateItems} tone="rose" />
+              <AttentionGroup
+                title="Hampir Terlambat"
+                items={nearItems}
+                tone="amber"
+              />
             </div>
           )}
           {!attention.isLoading && !attention.isError && attention.items.length > 0 && (

@@ -69,12 +69,14 @@ export const ROLE_MENU: Record<UserRole, string[]> = {
   direktur: [
     "dashboard", "perlu-perhatian", "armada-live-map", "driver-rute",
     "dropper", "implan-dilayani", "seller-dilayani", "dropper-dilayani",
+    "riwayat-outgoing", "section-muatan",
     "efektivitas-armada",
   ],
-  // koor_gudang (fadel): tanpa Jadwal Ritase & Foto Manifest — fokus Gudang.
+  // koor_gudang (fadel): fokus input gudang + riwayat muatan.
   koor_gudang: [
     "dashboard", "armada-live-map", "gudang",
-    "riwayat-pickup",
+    "section-riwayat-muatan",
+    "riwayat-outgoing", "riwayat-implan", "riwayat-pickup", "riwayat-dropper",
   ],
   driver: ["dashboard"],
   driver_pickup: ["dashboard"],

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import {
   AlertCircle,
@@ -408,6 +408,13 @@ export default function RiwayatOutgoingPage() {
   const maxTanggal = useMemo(() => todayWIB(), []);
   const { data, isLoading, isFetching, isError, refetch } = useGudangRiwayatOutgoing(tanggal);
 
+  useEffect(() => {
+    const raw = new URLSearchParams(window.location.search).get("tanggal");
+    if (raw && /^\d{4}-\d{2}-\d{2}$/.test(raw) && raw <= todayWIB()) {
+      setTanggal(raw);
+    }
+  }, []);
+
   const riwayat = useMemo(() => data?.riwayat ?? [], [data?.riwayat]);
   const ringkasan = data?.ringkasan ?? EMPTY_RINGKASAN;
 
@@ -427,18 +434,23 @@ export default function RiwayatOutgoingPage() {
     );
   }, [riwayat, search]);
 
-  if (role !== "tower_control" && role !== "developer") {
+  if (
+    role !== "tower_control" &&
+    role !== "developer" &&
+    role !== "direktur" &&
+    role !== "koor_gudang"
+  ) {
     return (
       <div className="space-y-6 pb-16">
         <PageHeader
-          title="Riwayat Outgoing"
+          title="Muatan Outgoing"
           description="Riwayat input koor OG dan konfirmasi pengambilan driver per rit."
         />
         <div className="rounded-xl border border-slate-200 bg-white p-8 text-center">
           <PackageCheck className="mx-auto h-10 w-10 text-slate-400" />
           <h2 className="mt-4 text-sm font-semibold text-slate-800">Akses Ditolak</h2>
           <p className="mt-1 text-xs text-slate-500">
-            Hanya Tower Control dan Developer yang dapat melihat riwayat outgoing.
+            Hanya Tower Control, Developer, Direktur, dan Koor Gudang yang dapat melihat riwayat outgoing.
           </p>
         </div>
       </div>
@@ -448,7 +460,7 @@ export default function RiwayatOutgoingPage() {
   return (
     <div className="mx-auto w-full max-w-[1600px] space-y-4 pb-12">
       <PageHeader
-        title="Riwayat Outgoing"
+        title="Muatan Outgoing"
         description="Rekap input muatan koor OG dan konfirmasi pengambilan driver untuk setiap rit outgoing."
       />
 

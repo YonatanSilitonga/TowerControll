@@ -193,7 +193,7 @@ function number(value: number) {
 export default function RiwayatImplanPage() {
   const role = useAuthStore((state) => state.user?.role);
 
-  if (role !== "tower_control") {
+  if (role !== "tower_control" && role !== "koor_gudang") {
     return (
       <div className="space-y-6 pb-16">
         <PageHeader

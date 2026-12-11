@@ -634,7 +634,7 @@ function LoginForm() {
                 <Input
                   id="username"
                   type="text"
-                  placeholder="direktur"
+                  placeholder="username"
                   value={username}
                   onChange={(e) =>
                     setUsername(e.target.value)

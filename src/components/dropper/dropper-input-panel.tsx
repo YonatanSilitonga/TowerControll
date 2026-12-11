@@ -57,11 +57,13 @@ function number(value: number) {
 function dropperColumns({
   onDelete,
   deleting,
+  canDelete,
 }: {
   onDelete: (entry: DropperEntry) => void;
   deleting: boolean;
+  canDelete: boolean;
 }): Column<DropperEntry>[] {
-  return [
+  const columns: Column<DropperEntry>[] = [
     {
       header: "Waktu",
       className: "w-36 whitespace-nowrap text-xs text-slate-500",
@@ -112,7 +114,10 @@ function dropperColumns({
         </span>
       ),
     },
-    {
+  ];
+
+  if (canDelete) {
+    columns.push({
       header: "Aksi",
       className: "w-16 text-center",
       render: (e) => (
@@ -128,8 +133,10 @@ function dropperColumns({
           <Trash2 className="h-4 w-4" />
         </Button>
       ),
-    },
-  ];
+    });
+  }
+
+  return columns;
 }
 
 function SummaryCard({
@@ -173,7 +180,7 @@ function SummaryCard({
   );
 }
 
-export function DropperInputPanel() {
+export function DropperInputPanel({ canManage = true }: { canManage?: boolean }) {
   const [tanggal, setTanggal] = useState(todayJakarta);
   const [tanggalInput, setTanggalInput] = useState(todayJakarta);
   const [rows, setRows] = useState<FormRow[]>(() => [newRow()]);
@@ -210,6 +217,7 @@ export function DropperInputPanel() {
   const columns = dropperColumns({
     onDelete: handleDelete,
     deleting: deleteEntry.isPending,
+    canDelete: canManage,
   });
 
   const dropperSellers = useMemo(
@@ -366,18 +374,20 @@ export function DropperInputPanel() {
         ))}
       </div>
 
-      <div className="flex items-center justify-end gap-2">
-        <Button
-          type="button"
-          onClick={openModal}
-          className="bg-[#0c1e3a] text-white hover:bg-[#0c1e3a]/90"
-        >
-          <Plus className="h-4 w-4" />
-          Input Dropper
-        </Button>
-      </div>
+      {canManage && (
+        <div className="flex items-center justify-end gap-2">
+          <Button
+            type="button"
+            onClick={openModal}
+            className="bg-[#0c1e3a] text-white hover:bg-[#0c1e3a]/90"
+          >
+            <Plus className="h-4 w-4" />
+            Input Dropper
+          </Button>
+        </div>
+      )}
 
-      {openInput && (
+      {canManage && openInput && (
         <div
           className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/60 p-3 sm:p-4 backdrop-blur-sm"
           onClick={handleClose}

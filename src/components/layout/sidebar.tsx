@@ -47,6 +47,13 @@ export interface NavItem {
   indent?: boolean;
 }
 
+const TOTAL_MUATAN_ITEM: NavItem = {
+  label: "Total Muatan",
+  href: "/dropper",
+  icon: Package,
+  key: "dropper",
+};
+
 const NAV: NavItem[] = [
   { label: "Dasbor", href: "/", icon: LayoutDashboard, key: "dashboard" },
   { label: "Live Maps", href: "/armada/live-map", icon: MapPin, key: "armada-live-map" },
@@ -76,12 +83,24 @@ const NAV: NavItem[] = [
       { label: "Riwayat Implan", href: "/riwayat-implan", key: "riwayat-implan" },
       { label: "Riwayat Pickup", href: "/riwayat-pickup", key: "riwayat-pickup" },
       { label: "Riwayat Dropper", href: "/riwayat-dropper", key: "riwayat-dropper" },
-      { label: "Riwayat Outgoing", href: "/riwayat-outgoing", key: "riwayat-outgoing" },
+      { label: "Muatan Outgoing", href: "/riwayat-outgoing", key: "riwayat-outgoing" },
       { label: "Kelola Muatan", href: "/implan", key: "implan" },
     ],
   },
+  {
+    label: "Riwayat Muatan",
+    href: "",
+    icon: History,
+    key: "section-riwayat-muatan",
+    children: [
+      { label: "Riwayat Outgoing", href: "/riwayat-outgoing", key: "riwayat-outgoing" },
+      { label: "Riwayat Implan", href: "/riwayat-implan", key: "riwayat-implan" },
+      { label: "Riwayat Pickup", href: "/riwayat-pickup", key: "riwayat-pickup" },
+      { label: "Riwayat Dropper", href: "/riwayat-dropper", key: "riwayat-dropper" },
+    ],
+  },
   { label: "Driver & Rute", href: "/driver-rute", icon: Route, key: "driver-rute" },
-  { label: "Total Muatan", href: "/dropper", icon: Package, key: "dropper" },
+  TOTAL_MUATAN_ITEM,
   { label: "Muatan Implan", href: "/implan-dilayani", icon: Building2, key: "implan-dilayani" },
   { label: "Muatan Seller", href: "/seller-dilayani", icon: Store, key: "seller-dilayani" },
   { label: "Muatan Dropper", href: "/dropper-dilayani", icon: PackageCheck, key: "dropper-dilayani" },
@@ -96,6 +115,13 @@ const NAV: NavItem[] = [
   { label: "Efektivitas Armada", href: "/efektivitas-armada", icon: Gauge, key: "efektivitas-armada" },
   { label: "Tindakan", href: "/tindakan", icon: Wrench, key: "tindakan" },
 ];
+
+const MUATAN_OUTGOING_ITEM: NavItem = {
+  label: "Muatan Outgoing",
+  href: "/riwayat-outgoing",
+  icon: Warehouse,
+  key: "riwayat-outgoing",
+};
 
 export const ADMIN_NAV: NavItem[] = [
   { label: "Dashboard", href: "/admin", icon: LayoutDashboard, key: "admin-dashboard" },
@@ -132,10 +158,27 @@ export function filterNav(role?: string) {
     item.children?.forEach((child) => childKeys.add(child.key));
   });
 
-  return items.filter((item) => {
+  const filtered = items.filter((item) => {
     if (item.children && item.children.length > 0) return true;
     return !childKeys.has(item.key);
   });
+
+  if (role !== "direktur") return filtered;
+
+  const directorItems = filtered.map((item) =>
+    item.key === "section-muatan" ? TOTAL_MUATAN_ITEM : item
+  );
+
+  const insertAt = directorItems.findIndex(
+    (item) => item.key === "implan-dilayani"
+  );
+  const index = insertAt >= 0 ? insertAt : directorItems.length;
+
+  return [
+    ...directorItems.slice(0, index),
+    MUATAN_OUTGOING_ITEM,
+    ...directorItems.slice(index),
+  ];
 }
 
 export function Sidebar() {

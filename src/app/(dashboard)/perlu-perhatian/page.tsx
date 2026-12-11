@@ -36,13 +36,11 @@ type FilterKind = "all" | GatewayAlertKind;
 const FILTERS: { key: FilterKind; label: string; shortLabel: string }[] = [
   { key: "overdue", label: "Terlambat", shortLabel: "Telat" },
   { key: "warning", label: "Hampir", shortLabel: "Hampir" },
-  { key: "unfinished", label: "Belum Selesai", shortLabel: "Belum" },
   { key: "all", label: "Semua", shortLabel: "Semua" },
 ];
 
 function statusLabel(item: GatewayAlertItem) {
   if (item.kind === "overdue") return `Terlambat ${Math.abs(item.diffMinutes)} mnt`;
-  if (item.kind === "unfinished") return "Tidak selesai";
   if (item.jamTiba) {
     return item.diffMinutes === 0
       ? "Tepat waktu"
@@ -53,7 +51,6 @@ function statusLabel(item: GatewayAlertItem) {
 
 function statusBadgeClass(item: GatewayAlertItem) {
   if (item.kind === "overdue") return "bg-rose-100 text-rose-700";
-  if (item.kind === "unfinished") return "bg-slate-200/80 text-slate-600";
   return "bg-amber-100 text-amber-800";
 }
 
@@ -165,9 +162,7 @@ function DriverCard({ item }: { item: GatewayAlertItem }) {
         "overflow-hidden rounded-xl border transition-all",
         item.kind === "overdue"
           ? "border-rose-200/90 bg-rose-50/45"
-          : item.kind === "unfinished"
-            ? "border-slate-200 bg-slate-50/70"
-            : "border-amber-200/90 bg-amber-50/45"
+          : "border-amber-200/90 bg-amber-50/45"
       )}
     >
       <button
@@ -179,11 +174,7 @@ function DriverCard({ item }: { item: GatewayAlertItem }) {
         <span
           className={cn(
             "mt-1.5 h-2 w-2 shrink-0 rounded-full",
-            item.kind === "overdue"
-              ? "bg-rose-500"
-              : item.kind === "unfinished"
-                ? "bg-slate-400"
-                : "bg-amber-500"
+            item.kind === "overdue" ? "bg-rose-500" : "bg-amber-500"
           )}
         />
         <div className="min-w-0 flex-1">
@@ -316,14 +307,13 @@ function PerluPerhatianContent() {
   const [activeRit, setActiveRit] = useState<"all" | number>("all");
   const [q, setQ] = useState("");
 
-  const attention = useRitaseGatewayAlerts({ tanggal, includeUnfinished: true });
+  const attention = useRitaseGatewayAlerts({ tanggal });
 
   const counts = useMemo(() => {
     const result: Record<FilterKind, number> = {
       all: 0,
       overdue: 0,
       warning: 0,
-      unfinished: 0,
     };
     for (const item of attention.items) {
       result.all += 1;
@@ -382,15 +372,13 @@ function PerluPerhatianContent() {
       ? `Tidak ada driver terlambat${ritSuffix} pada tanggal ini.`
       : filter === "warning"
         ? `Tidak ada driver yang hampir terlambat${ritSuffix}.`
-        : filter === "unfinished"
-          ? `Tidak ada driver yang belum menyelesaikan ritase${ritSuffix}.`
-          : `Tidak ada driver yang perlu perhatian${ritSuffix}.`;
+        : `Tidak ada driver yang perlu perhatian${ritSuffix}.`;
 
   return (
     <div className="flex flex-col gap-4 pb-16">
       <PageHeader
         title="Keterlambatan"
-        description={`Pantau driver yang terlambat atau belum menyelesaikan ritase · ${formatDayLabel(tanggal)}`}
+        description={`Pantau driver yang terlambat atau hampir terlambat · ${formatDayLabel(tanggal)}`}
         crumbs={[
           { label: "Business Insight", href: "/" },
           { label: "Keterlambatan" },
@@ -481,7 +469,7 @@ function PerluPerhatianContent() {
           {/* Baris 2: Filter Status & Filter Ritase seragam segmented bar (selaras Foto Manifest & Export Excel) */}
           <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
             {/* Segmented Filter Status */}
-            <div className="grid w-full grid-cols-4 items-center gap-1 rounded-lg bg-slate-100 p-1 text-xs sm:flex sm:w-auto">
+            <div className="grid w-full grid-cols-3 items-center gap-1 rounded-lg bg-slate-100 p-1 text-xs sm:flex sm:w-auto">
               <span className="hidden items-center gap-1 px-1.5 text-[11px] font-bold text-slate-400 sm:inline-flex">
                 <Filter className="h-3 w-3" />
                 Status:
@@ -627,7 +615,7 @@ function PerluPerhatianPage() {
       <div className="space-y-4 pb-16">
         <PageHeader
           title="Keterlambatan"
-          description="Pantau driver yang terlambat atau belum menyelesaikan ritase."
+          description="Pantau driver yang terlambat atau hampir terlambat."
         />
         <Card className="border-slate-200">
           <CardContent className="flex flex-col items-center gap-2 py-16 text-center">

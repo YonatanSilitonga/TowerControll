@@ -57,6 +57,10 @@ export function useDirectorDashboard(tanggal: string) {
   const implanTotal = implanQuery.data?.total_awb ?? 0;
   const implanPreviousTotal = implanPreviousQuery.data?.total_awb ?? 0;
   const sellerAWB = sellerQuery.data?.total_awb ?? 0;
+  const outgoingKoli = muatanQuery.data?.total_outgoing_koli ?? 0;
+  const outgoingEcer = muatanQuery.data?.total_outgoing_ecer ?? 0;
+  const outgoingHv = muatanQuery.data?.total_outgoing_hv ?? 0;
+  const outgoingGroups = muatanQuery.data?.total_outgoing_groups ?? 0;
 
   const error =
     summary.error?.message ??
@@ -98,6 +102,10 @@ export function useDirectorDashboard(tanggal: string) {
     dropperEntries,
     dropperPrevious,
     sellerAWB,
+    outgoingKoli,
+    outgoingEcer,
+    outgoingHv,
+    outgoingGroups,
     uniqueSellers: sellers.length,
     loading: {
       summary: summary.isLoading,

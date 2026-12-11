@@ -11,7 +11,7 @@ const ALERT_WINDOW_MINUTES = 20;
 const LIVE_OVERDUE_LIMIT_MINUTES = 240;
 const CANCELLED_STATUSES = new Set(["batal", "dibatalkan", "cancelled", "canceled"]);
 
-export type GatewayAlertKind = "warning" | "overdue" | "unfinished";
+export type GatewayAlertKind = "warning" | "overdue";
 
 export interface GatewayAlertItem {
   idRitase: number;
@@ -116,7 +116,6 @@ export function buildGatewayAlertItems({
   selectedDate,
   today,
   dismissedIds,
-  includeUnfinished = false,
   includeFinished = true,
   nowMinutes,
 }: {
@@ -125,7 +124,6 @@ export function buildGatewayAlertItems({
   selectedDate: string;
   today: string;
   dismissedIds?: Set<number>;
-  includeUnfinished?: boolean;
   includeFinished?: boolean;
   nowMinutes?: number;
 }): GatewayAlertItem[] {
@@ -175,8 +173,6 @@ export function buildGatewayAlertItems({
       if (diffMinutes <= ALERT_WINDOW_MINUTES) {
         kind = diffMinutes < 0 ? "overdue" : "warning";
       }
-    } else if (includeUnfinished && status !== "selesai") {
-      kind = "unfinished";
     }
 
     if (!kind) continue;
@@ -217,7 +213,6 @@ export function buildGatewayAlertItems({
   const kindRank: Record<GatewayAlertKind, number> = {
     overdue: 0,
     warning: 1,
-    unfinished: 2,
   };
 
   items.sort((a, b) => {
@@ -232,12 +227,10 @@ export function buildGatewayAlertItems({
 export function useRitaseGatewayAlerts({
   tanggal,
   dismissedIds,
-  includeUnfinished = false,
   includeFinished = true,
 }: {
   tanggal?: string;
   dismissedIds?: Set<number>;
-  includeUnfinished?: boolean;
   includeFinished?: boolean;
 } = {}) {
   const today = useMemo(() => todayWIB(), []);
@@ -272,7 +265,6 @@ export function useRitaseGatewayAlerts({
         selectedDate,
         today,
         dismissedIds,
-        includeUnfinished,
         includeFinished,
       }),
     [
@@ -281,7 +273,6 @@ export function useRitaseGatewayAlerts({
       selectedDate,
       today,
       dismissedIds,
-      includeUnfinished,
       includeFinished,
       ticker,
     ]
