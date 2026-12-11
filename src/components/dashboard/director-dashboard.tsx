@@ -284,6 +284,7 @@ function AttentionDriverRow({ item }: { item: GatewayAlertItem }) {
           <p className="mt-0.5 truncate text-[9px] text-slate-500">
             <MapPin className="mr-0.5 inline h-2.5 w-2.5" />
             {item.namaGateway} · Batas {item.jamSelesai}
+            {item.jamTibaGateway ? ` · Tiba ${item.jamTibaGateway}` : ""}
             {item.jamTiba ? ` · Selesai ${item.jamTiba}` : ""}
           </p>
           <p

@@ -46,6 +46,7 @@ export function RitaseGatewayAlertBanner({ compact = false }: { compact?: boolea
   const { items: alertItems, hasCritical } = useRitaseGatewayAlerts({
     dismissedIds,
     includeFinished: false,
+    excludeArrived: true,
   });
 
   // Bunyikan beep audio halus saat ada peringatan baru yang masuk

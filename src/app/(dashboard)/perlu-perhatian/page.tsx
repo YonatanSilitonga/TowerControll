@@ -201,6 +201,7 @@ function DriverCard({ item }: { item: GatewayAlertItem }) {
             <span className="inline-flex shrink-0 items-center gap-1 tabular-nums">
               <Clock className="h-3 w-3 shrink-0 text-slate-400" />
               Batas {item.jamSelesai}
+              {item.jamTibaGateway ? ` · Tiba ${item.jamTibaGateway}` : ""}
               {item.jamTiba ? ` · Selesai ${item.jamTiba}` : ""}
             </span>
           </div>

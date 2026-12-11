@@ -8,12 +8,13 @@ import type { AdminRitaseItem } from "@/types/armada";
 const tokenSelector = (s: { token: string | null }) => s.token;
 
 /** Fetch list of admin ritases for a specific date (defaults to today). */
-export function useAdminRitase(tanggal?: string) {
+export function useAdminRitase(tanggal?: string, options?: { refetchInterval?: number }) {
   const token = useAuthStore(tokenSelector);
   return useQuery({
     queryKey: ["admin-ritases", tanggal],
     queryFn: () => get<AdminRitaseItem[]>("/ritases", { token, query: { tanggal } }),
     enabled: true,
+    ...(options?.refetchInterval ? { refetchInterval: options.refetchInterval } : {}),
   });
 }
 

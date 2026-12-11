@@ -102,6 +102,8 @@ export interface AdminRitaseItem {
   jam_selesai?: string | null;
   jam_berangkat?: string | null;
   jam_tiba?: string | null;
+  /** Waktu driver menekan status Tiba di stop/gateway terakhir. */
+  jam_tiba_gateway?: string | null;
   total_koli?: number | null;
   total_eceran?: number | null;
   total_high_value?: number | null;

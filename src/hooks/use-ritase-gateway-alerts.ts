@@ -9,6 +9,7 @@ import type { AdminRitaseItem, DriverArmada } from "@/types/armada";
 
 const ALERT_WINDOW_MINUTES = 20;
 const LIVE_OVERDUE_LIMIT_MINUTES = 240;
+const ALERT_REFETCH_INTERVAL_MS = 10_000;
 const CANCELLED_STATUSES = new Set(["batal", "dibatalkan", "cancelled", "canceled"]);
 
 export type GatewayAlertKind = "warning" | "overdue";
@@ -23,6 +24,8 @@ export interface GatewayAlertItem {
   namaGateway: string;
   jamSelesai: string;
   jamTiba: string | null;
+  /** Waktu driver menekan status Tiba di gateway/stop terakhir. */
+  jamTibaGateway: string | null;
   diffMinutes: number;
   isOverdue: boolean;
   kind: GatewayAlertKind;
@@ -117,6 +120,7 @@ export function buildGatewayAlertItems({
   today,
   dismissedIds,
   includeFinished = true,
+  excludeArrived = false,
   nowMinutes,
 }: {
   ritases?: AdminRitaseItem[];
@@ -125,6 +129,8 @@ export function buildGatewayAlertItems({
   today: string;
   dismissedIds?: Set<number>;
   includeFinished?: boolean;
+  /** Sembunyikan driver yang sudah menekan status Tiba di gateway. */
+  excludeArrived?: boolean;
   nowMinutes?: number;
 }): GatewayAlertItem[] {
   if (!ritases || !Array.isArray(ritases)) return [];
@@ -153,14 +159,24 @@ export function buildGatewayAlertItems({
     if (!jamSelesai) continue;
 
     const jamTiba = ritase.jam_tiba?.slice(0, 5) || null;
+    const jamTibaGateway = ritase.jam_tiba_gateway?.slice(0, 5) || null;
+
+    // Banner live: hilang begitu driver menekan Tiba di gateway.
+    if (excludeArrived && jamTibaGateway) continue;
+
+    // Acuan keterlambatan = waktu Tiba gateway; fallback ke waktu Selesai
+    // hanya untuk data lama yang tidak punya event Tiba gateway.
+    const arrivalTime = jamTibaGateway ?? jamTiba;
+
     let kind: GatewayAlertKind | null = null;
     let diffMinutes = 0;
 
     if (isToday) {
-      if (jamTiba) {
-        diffMinutes = calculateFinishedDiffMinutes(jamSelesai, jamTiba, ritase.jam_mulai);
-        if (diffMinutes <= ALERT_WINDOW_MINUTES) {
-          kind = diffMinutes < 0 ? "overdue" : "warning";
+      if (arrivalTime) {
+        diffMinutes = calculateFinishedDiffMinutes(jamSelesai, arrivalTime, ritase.jam_mulai);
+        // Sudah tiba: yang tepat waktu tidak perlu diwarnai, hanya yang telat.
+        if (diffMinutes < 0) {
+          kind = "overdue";
         }
       } else {
         diffMinutes = calculateLiveDiffMinutes(jamSelesai, ritase.jam_mulai, nowMinutes);
@@ -168,10 +184,10 @@ export function buildGatewayAlertItems({
           kind = diffMinutes < 0 ? "overdue" : "warning";
         }
       }
-    } else if (jamTiba) {
-      diffMinutes = calculateFinishedDiffMinutes(jamSelesai, jamTiba, ritase.jam_mulai);
-      if (diffMinutes <= ALERT_WINDOW_MINUTES) {
-        kind = diffMinutes < 0 ? "overdue" : "warning";
+    } else if (arrivalTime) {
+      diffMinutes = calculateFinishedDiffMinutes(jamSelesai, arrivalTime, ritase.jam_mulai);
+      if (diffMinutes < 0) {
+        kind = "overdue";
       }
     }
 
@@ -190,6 +206,7 @@ export function buildGatewayAlertItems({
       namaGateway: getGatewayName(ritase),
       jamSelesai,
       jamTiba,
+      jamTibaGateway,
       diffMinutes,
       isOverdue: kind === "overdue",
       kind,
@@ -228,10 +245,13 @@ export function useRitaseGatewayAlerts({
   tanggal,
   dismissedIds,
   includeFinished = true,
+  excludeArrived = false,
 }: {
   tanggal?: string;
   dismissedIds?: Set<number>;
   includeFinished?: boolean;
+  /** Sembunyikan driver yang sudah menekan status Tiba di gateway. */
+  excludeArrived?: boolean;
 } = {}) {
   const today = useMemo(() => todayWIB(), []);
   const selectedDate = tanggal || today;
@@ -244,7 +264,7 @@ export function useRitaseGatewayAlerts({
     isError,
     error,
     refetch,
-  } = useAdminRitase(selectedDate);
+  } = useAdminRitase(selectedDate, { refetchInterval: ALERT_REFETCH_INTERVAL_MS });
   const { data: drivers } = useDriver();
 
   const [ticker, setTicker] = useState(0);
@@ -266,6 +286,7 @@ export function useRitaseGatewayAlerts({
         today,
         dismissedIds,
         includeFinished,
+        excludeArrived,
       }),
     [
       ritases,
@@ -274,6 +295,7 @@ export function useRitaseGatewayAlerts({
       today,
       dismissedIds,
       includeFinished,
+      excludeArrived,
       ticker,
     ]
   );
